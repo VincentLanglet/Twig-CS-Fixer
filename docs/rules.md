@@ -72,6 +72,12 @@
     - `beforeOverride`: used to override the space before check for specific punctuations.
     - `afterOverride`: used to override the space after check for specific punctuations.
 
+- **ShorthandTernaryOperatorRule**:
+
+  Ensures that ternary operators with an empty string as their else branch use the shorthand syntax.
+
+  For example `a ? b` instead of `a ? b : ''`.
+
 - **SingleQuoteRule** (Configurable):
 
   Ensures that strings use single quotes when possible. Options are:
