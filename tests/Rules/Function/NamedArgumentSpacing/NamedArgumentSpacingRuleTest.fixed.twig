@@ -1,2 +1,5 @@
 {{ foo(bar=true, baz: 42) }}
 {% macro foo(bar = true) %}
+{{ (foo = 42) }}
+{% if foo and (bar = baz.all()) %}{% endif %}
+{{ foo(bar: (baz = 42)) }}

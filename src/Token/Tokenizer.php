@@ -208,6 +208,16 @@ final class Tokenizer implements TokenizerInterface
         return false !== $lastBracket && $value === $lastBracket->getValue();
     }
 
+    private function isInArgumentList(): bool
+    {
+        $lastBracket = end($this->bracketsAndTernary);
+
+        // While the parenthesis is open, its related token is the called function, filter, test or macro
+        return false !== $lastBracket
+            && '(' === $lastBracket->getValue()
+            && null !== $lastBracket->getRelatedToken();
+    }
+
     private function isInTernary(): bool
     {
         return $this->lastBracketMatch('?');
@@ -649,7 +659,7 @@ final class Tokenizer implements TokenizerInterface
                 self::STATE_BLOCK !== $this->getState()
                 || 'macro' !== $this->getStateParam('blockName')
             ) {
-                if ($this->lastBracketMatch('(')) {
+                if ($this->isInArgumentList()) {
                     // This is a named argument separator instead
                     $this->pushToken(Token::NAMED_ARGUMENT_SEPARATOR_TYPE, $operator);
 
@@ -803,7 +813,18 @@ final class Tokenizer implements TokenizerInterface
                 $this->lastNonEmptyToken->setType(Token::FUNCTION_NAME_TYPE);
             }
 
+            $callee = $this->lastNonEmptyToken;
+
             $token = $this->pushToken(Token::PUNCTUATION_TYPE, $currentCode);
+            if (null !== $callee && $callee->isMatching([
+                Token::FUNCTION_NAME_TYPE,
+                Token::FILTER_NAME_TYPE,
+                Token::TEST_NAME_TYPE,
+                Token::MACRO_NAME_TYPE,
+            ])) {
+                // Temporary relation, replaced by the closing parenthesis
+                $token->setRelatedToken($callee);
+            }
             $this->bracketsAndTernary[] = $token;
         } elseif (\in_array($currentCode, ['[', '{'], true)) {
             $token = $this->pushToken(Token::PUNCTUATION_TYPE, $currentCode);
