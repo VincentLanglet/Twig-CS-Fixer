@@ -1,0 +1,17 @@
+{{ result ? 'yes' : '' }}
+{{ result ? "yes" : "" }}
+{{ result ? 'yes' }}
+{{ result ? 'yes' : 'no' }}
+{{ result ? 'yes' : null }}
+{{ result ? 'yes' : '' ~ suffix }}
+{{ result ? 'yes' : ''|upper }}
+{{ result ?: '' }}
+{{ fn(result ? 'yes' : '', other) }}
+{{ [result ? 'yes' : ''] }}
+{{ {key: result ? 'yes' : ''} }}
+{{ a ? (b ? 'yes' : '') : '' }}
+{% set foo = result ? 'yes' : '' %}
+{{ result
+    ? 'yes'
+    : '' }}
+{{ a ? b ? 'x' : '' : 'z' }}
