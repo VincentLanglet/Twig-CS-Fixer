@@ -17,6 +17,12 @@
   Ensures that hash key are not omitted. Options are:
     - `compact`: hash key must be omitted if it is the same as the variable name.
 
+- **CompactTernaryRule**:
+
+  Ensures that ternary operators with an empty string as their else branch omit it.
+
+  For example `a ? b` instead of `a ? b : ''`.
+
 - **DelimiterSpacingRule** (Configurable):
 
   Ensures there is one space before `}}`, `%}`, `#}` and `##}`, and after `{{`, `{%`, `{#` and `{##`
