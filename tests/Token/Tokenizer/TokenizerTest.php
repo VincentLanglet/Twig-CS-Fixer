@@ -63,6 +63,9 @@ final class TokenizerTest extends TestCase
         static::assertTrue($result->isReadOnly());
     }
 
+    /**
+     * @dataProvider tokenizeTrailingIndentationDataProvider
+     */
     #[DataProvider('tokenizeTrailingIndentationDataProvider')]
     public function testTokenizeTrailingIndentation(string $code, string $expectedType): void
     {
