@@ -6,6 +6,7 @@ namespace TwigCsFixer\Tests\Rules\Component\ComponentDynamicAttribute;
 
 use Composer\InstalledVersions;
 use Composer\Semver\VersionParser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TwigCsFixer\Rules\Component\ComponentDynamicAttributeRule;
 use TwigCsFixer\Test\AbstractRuleTestCase;
 
@@ -29,6 +30,8 @@ final class ComponentDynamicAttributeRuleTest extends AbstractRuleTestCase
             'ComponentDynamicAttribute.Error:24:17' => 'Component attribute `:is="..."` must be written `is="{{ ... }}"`.',
             'ComponentDynamicAttribute.Error:25:19' => 'Component attribute `:a="..."` must be written `a="{{ ... }}"`.',
             'ComponentDynamicAttribute.Error:25:34' => 'Component attribute `:b="..."` must be written `b="{{ ... }}"`.',
+            'ComponentDynamicAttribute.Error:26:9' => 'Component attribute `:a="..."` must be written `a="{{ ... }}"`.',
+            'ComponentDynamicAttribute.Error:26:25' => 'Component attribute `:b="..."` must be written `b="{{ ... }}"`.',
         ]);
     }
 
@@ -40,6 +43,30 @@ final class ComponentDynamicAttributeRuleTest extends AbstractRuleTestCase
             __DIR__.'/ComponentDynamicAttributeRuleTest.ignored.twig',
             __DIR__.'/ComponentDynamicAttributeRuleTest.ignored.twig',
         );
+    }
+
+    /**
+     * @dataProvider unclosedDataProvider
+     */
+    #[DataProvider('unclosedDataProvider')]
+    public function testUnclosed(string $file): void
+    {
+        $this->checkRule(
+            new ComponentDynamicAttributeRule(),
+            [],
+            __DIR__.'/ComponentDynamicAttributeRuleTest.'.$file.'.twig',
+            __DIR__.'/ComponentDynamicAttributeRuleTest.'.$file.'.twig',
+        );
+    }
+
+    /**
+     * @return iterable<array-key, array{string}>
+     */
+    public static function unclosedDataProvider(): iterable
+    {
+        yield ['unclosedTag'];
+        yield ['unclosedValue'];
+        yield ['unclosedComment'];
     }
 
     public function testIgnoredShorthandAttributes(): void
