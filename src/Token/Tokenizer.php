@@ -519,6 +519,8 @@ final class Tokenizer implements TokenizerInterface
                 $this->pushToken(Token::DOC_COMMENT_TEXT_TYPE, $value);
             } elseif (self::STATE_INLINE_DOC_COMMENT === $this->getState()) {
                 $this->pushToken(Token::INLINE_DOC_COMMENT_TEXT_TYPE, $value);
+            } elseif ($this->isVerbatim) {
+                $this->pushToken(Token::VERBATIM_TEXT_TYPE, $value);
             } else {
                 $this->pushToken(Token::TEXT_TYPE, $value);
             }
