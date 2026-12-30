@@ -63,6 +63,41 @@ final class TokenizerTest extends TestCase
         static::assertTrue($result->isReadOnly());
     }
 
+    /**
+     * @dataProvider tokenizeTrailingIndentationDataProvider
+     */
+    #[DataProvider('tokenizeTrailingIndentationDataProvider')]
+    public function testTokenizeTrailingIndentation(string $code, string $expectedType): void
+    {
+        $tokenizer = new Tokenizer(new StubbedEnvironment());
+
+        $errors = [];
+        set_error_handler(static function (int $type, string $message) use (&$errors): bool {
+            $errors[] = $message;
+
+            return true;
+        });
+
+        try {
+            $result = $tokenizer->tokenize(new Source($code, 'path'));
+        } finally {
+            restore_error_handler();
+        }
+
+        static::assertSame([], $errors);
+        static::assertSame($expectedType, $result->get(1)->getType());
+        static::assertSame(substr($code, 1), $result->get(1)->getValue());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function tokenizeTrailingIndentationDataProvider(): iterable
+    {
+        yield 'spaces at the end of the file' => ['a  ', Token::WHITESPACE_TYPE];
+        yield 'tabs at the end of the file' => ["a\t\t", Token::TAB_TYPE];
+    }
+
     public function testTokenizeWithCustomOperators(): void
     {
         $filePath = __DIR__.'/Fixtures/custom_operators.twig';

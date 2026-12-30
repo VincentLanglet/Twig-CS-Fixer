@@ -594,7 +594,7 @@ final class Tokenizer implements TokenizerInterface
     {
         $whitespace = '';
         $cursor = $this->cursor;
-        while (1 === preg_match('/\t/', $this->code[$cursor])) {
+        while (1 === preg_match('/\t/', $this->code[$cursor] ?? '')) {
             $whitespace .= $this->code[$cursor];
             ++$cursor;
         }
@@ -616,7 +616,7 @@ final class Tokenizer implements TokenizerInterface
     {
         $whitespace = '';
         $cursor = $this->cursor;
-        while (' ' === $this->code[$cursor]) {
+        while (' ' === ($this->code[$cursor] ?? '')) {
             $whitespace .= $this->code[$cursor];
             ++$cursor;
         }
