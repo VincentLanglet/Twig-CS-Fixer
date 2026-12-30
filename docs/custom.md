@@ -123,6 +123,10 @@ The `TwigCsFixer\Token\Tokenizer` transform the file into a list of tokens which
 
   Any end of line except the commented end of lines.
 
+- **TwigCsFixer\Token\Token::VERBATIM_TEXT_TYPE**:
+
+  Any text inside a `{% verbatim %}` block, even `{#`, `{{` or `{%`. Does not include whitespaces.
+
 - **TwigCsFixer\Token\Token::COMMENT_START_TYPE**:
 
   The `{#` delimiter.

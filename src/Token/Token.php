@@ -37,6 +37,7 @@ final class Token
     public const WHITESPACE_TYPE = 'WHITESPACE_TYPE';
     public const TAB_TYPE = 'TAB_TYPE';
     public const EOL_TYPE = 'EOL_TYPE';
+    public const VERBATIM_TEXT_TYPE = 'VERBATIM_TEXT_TYPE';
     public const COMMENT_START_TYPE = 'COMMENT_START_TYPE';
     public const COMMENT_TEXT_TYPE = 'COMMENT_TEXT_TYPE';
     public const COMMENT_WHITESPACE_TYPE = 'COMMENT_WHITESPACE_TYPE';
