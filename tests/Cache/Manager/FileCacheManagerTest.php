@@ -94,6 +94,6 @@ final class FileCacheManagerTest extends TestCase
     public function testCannotUnserialize(): void
     {
         $this->expectException(\BadMethodCallException::class);
-        unserialize('O:42:"TwigCsFixer\Cache\Manager\FileCacheManager":0:{}');
+        unserialize('O:42:"'.FileCacheManager::class.'":0:{}');
     }
 }
