@@ -23,11 +23,7 @@ final class ComponentDynamicAttributeRule extends AbstractFixableRule
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (
-            !$token->isMatching(Token::TEXT_TYPE)
-            || !str_contains($token->getValue(), '<twig:')
-            || $this->isVerbatim($tokenIndex, $tokens)
-        ) {
+        if (!$token->isMatching(Token::TEXT_TYPE)) {
             return;
         }
 
@@ -47,13 +43,6 @@ final class ComponentDynamicAttributeRule extends AbstractFixableRule
 
             $offset = $end[1];
         }
-    }
-
-    private function isVerbatim(int $tokenIndex, Tokens $tokens): bool
-    {
-        $blockName = $tokens->findPrevious(Token::BLOCK_NAME_TYPE, $tokenIndex);
-
-        return false !== $blockName && 'verbatim' === $tokens->get($blockName)->getValue();
     }
 
     /**
