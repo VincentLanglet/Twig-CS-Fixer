@@ -38,4 +38,26 @@ final class IncludeFunctionRuleTest extends AbstractRuleTestCase
             ]
         );
     }
+
+    public function testRuleKeepsNamesMatchingTagKeywords(): void
+    {
+        $this->checkRule(
+            [
+                new IncludeFunctionRule(),
+                // Extra rule for a better diff
+                new PunctuationSpacingRule(),
+            ],
+            [
+                'IncludeFunction.Error:1:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:2:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:3:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:4:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:5:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:6:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:7:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:8:4' => 'Include function must be used instead of include tag.',
+            ],
+            __DIR__.'/IncludeFunctionRuleTest.keywordNames.twig',
+        );
+    }
 }

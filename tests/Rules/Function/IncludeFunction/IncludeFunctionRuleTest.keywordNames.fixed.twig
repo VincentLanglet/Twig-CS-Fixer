@@ -1,0 +1,8 @@
+{{ include(only) }}
+{{ include(missing, [], true, true) }}
+{{ include(with, with) }}
+{{ include(ignore ~ '.html', [], false) }}
+{{ include('template.html', only, false) }}
+{{ include('template.html', {a: missing, b: only, c: with, d: ignore}) }}
+{{ include('template.html', {a: item.only, b: item.with}, false) }}
+{{ include(template ?? missing, [], true, true) }}

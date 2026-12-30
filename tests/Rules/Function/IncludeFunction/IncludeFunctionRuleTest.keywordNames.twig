@@ -1,0 +1,8 @@
+{% include only %}
+{% include missing ignore missing %}
+{% include with with with %}
+{% include ignore ~ '.html' only %}
+{% include 'template.html' with only only %}
+{% include 'template.html' with {a: missing, b: only, c: with, d: ignore} %}
+{% include 'template.html' with {a: item.only, b: item.with} only %}
+{% include template ?? missing ignore missing %}

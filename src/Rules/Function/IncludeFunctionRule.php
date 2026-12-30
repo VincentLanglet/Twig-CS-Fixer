@@ -44,13 +44,15 @@ final class IncludeFunctionRule extends AbstractFixableRule
         $ignoreMissing = false;
         $withoutContext = false;
         $withVariable = false;
+        $withIndex = null;
         foreach (range($tokenIndex, $closingTag) as $index) {
             $token = $tokens->get($index);
-            if (!$token->isMatching(Token::NAME_TYPE)) {
+            if (!$token->isMatching(Token::NAME_TYPE) || !$this->isAfterExpression($index, $withIndex, $tokens)) {
                 continue;
             }
             switch ($token->getValue()) {
                 case 'with':
+                    $withIndex = $index;
                     $withVariable = true;
                     $fixer->replaceToken($index, ',');
                     break;
@@ -82,5 +84,24 @@ final class IncludeFunctionRule extends AbstractFixableRule
 
         $fixer->replaceToken($closingTag, $endInclude);
         $fixer->endChangeSet();
+    }
+
+    /**
+     * `with`, `only`, `ignore` and `missing` are tag keywords only when they follow an expression.
+     * Anywhere else they are the name of a variable, an attribute or a hash key.
+     */
+    private function isAfterExpression(int $index, ?int $withIndex, Tokens $tokens): bool
+    {
+        $previous = $tokens->findPrevious(Token::EMPTY_TOKENS, $index - 1, exclude: true);
+        Assert::notFalse($previous, 'A name cannot be the first token.');
+
+        if ($previous === $withIndex) {
+            return false;
+        }
+
+        $token = $tokens->get($previous);
+
+        return $token->isMatching([Token::NAME_TYPE, Token::NUMBER_TYPE, Token::STRING_TYPE, Token::DQ_STRING_END_TYPE])
+            || $token->isMatching(Token::PUNCTUATION_TYPE, [')', ']', '}']);
     }
 }
