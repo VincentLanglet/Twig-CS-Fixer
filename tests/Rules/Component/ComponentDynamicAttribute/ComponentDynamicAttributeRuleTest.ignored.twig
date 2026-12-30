@@ -1,0 +1,12 @@
+<button :disabled="isDisabled" @click="foo">Vue or Alpine</button>
+<twig:Button disabled="{{ isDisabled }}" label="foo :bar='baz'" />
+<twig:Button ::class="foo" />
+<twig:Button><span :class="foo">content</span></twig:Button> :text="foo"
+<twig:Card><twig:block :name="footer">content</twig:block></twig:Card>
+{# <twig:Button :disabled="isDisabled" /> #}
+{{ '<twig:Button :disabled="isDisabled" />' }}
+{% verbatim %}<twig:Button :disabled="isDisabled" />{% endverbatim %}
+<twig:Button :label="" />
+<twig:Button :options="{a: {b: 1}}" />
+<twig:Button :label="foo # comment
+" />

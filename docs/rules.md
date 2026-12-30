@@ -23,6 +23,16 @@
 
   For example `a ? b` instead of `a ? b : ''`.
 
+- **ComponentDynamicAttributeRule**:
+
+  Ensures that dynamic attributes of [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html)
+  use the `{{ }}` syntax.
+
+  For example, `<twig:Button disabled="{{ isDisabled }}" />` instead of `<twig:Button :disabled="isDisabled" />`.
+
+  Attributes that cannot be safely rewritten are ignored: an empty value, or a value containing `}}` or a comment.
+  The `:disabled` shorthand is ignored too.
+
 - **DelimiterSpacingRule** (Configurable):
 
   Ensures there is one space before `}}`, `%}`, `#}` and `##}`, and after `{{`, `{%`, `{#` and `{##`
