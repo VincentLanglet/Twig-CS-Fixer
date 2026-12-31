@@ -44,30 +44,62 @@ final class IncludeFunctionRule extends AbstractFixableRule
         $ignoreMissing = false;
         $withoutContext = false;
         $withVariable = false;
-        $withIndex = null;
-        foreach (range($tokenIndex, $closingTag) as $index) {
+
+        // The tag follows the grammar `include EXPR [ignore missing] [with EXPR] [only]`.
+        // A name is a keyword only outside of brackets, in this order, and where no operand is expected.
+        $lastKeyword = null;
+        $expectOperand = true;
+        for ($index = $tokenIndex + 1; $index < $closingTag; ++$index) {
             $token = $tokens->get($index);
-            if (!$token->isMatching(Token::NAME_TYPE) || !$this->isAfterExpression($index, $withIndex, $tokens)) {
+            if ($token->isMatching(Token::EMPTY_TOKENS)) {
                 continue;
             }
-            switch ($token->getValue()) {
-                case 'with':
-                    $withIndex = $index;
-                    $withVariable = true;
-                    $fixer->replaceToken($index, ',');
-                    break;
-                case 'only':
-                    $withoutContext = true;
-                    $fixer->replaceToken($index, '');
-                    break;
-                case 'ignore':
-                    $ignoreMissing = true;
-                    $fixer->replaceToken($index, '');
-                    break;
-                case 'missing':
-                    $fixer->replaceToken($index, '');
-                    break;
+
+            if (
+                $token->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{'])
+                || $token->isMatching(Token::DQ_STRING_START_TYPE)
+            ) {
+                $closer = $token->getRelatedToken();
+                Assert::notNull($closer, 'An opener is always related to a closer.');
+                $index = $tokens->getIndex($closer);
+                $expectOperand = false;
+                continue;
             }
+
+            // `with (foo)` is tokenized as a function name.
+            if (!$expectOperand && $token->isMatching([Token::NAME_TYPE, Token::FUNCTION_NAME_TYPE])) {
+                switch ([$token->getValue(), $lastKeyword]) {
+                    case ['ignore', null]:
+                        $lastKeyword = 'ignore';
+                        $ignoreMissing = true;
+                        $fixer->replaceToken($index, '');
+                        continue 2;
+                    case ['missing', 'ignore']:
+                        $lastKeyword = 'missing';
+                        $fixer->replaceToken($index, '');
+                        continue 2;
+                    case ['with', null]:
+                    case ['with', 'missing']:
+                        $lastKeyword = 'with';
+                        $withVariable = true;
+                        $expectOperand = true;
+                        $fixer->replaceToken($index, ',');
+                        continue 2;
+                    case ['only', null]:
+                    case ['only', 'missing']:
+                    case ['only', 'with']:
+                        $lastKeyword = 'only';
+                        $withoutContext = true;
+                        $fixer->replaceToken($index, '');
+                        continue 2;
+                }
+            }
+
+            $expectOperand = $token->isMatching([
+                Token::OPERATOR_TYPE,
+                Token::UNARY_OPERATOR_TYPE,
+                Token::TERNARY_OPERATOR_TYPE,
+            ]);
         }
 
         $endInclude = ') '.str_replace('%}', '}}', $tokens->get($closingTag)->getValue());
@@ -84,24 +116,5 @@ final class IncludeFunctionRule extends AbstractFixableRule
 
         $fixer->replaceToken($closingTag, $endInclude);
         $fixer->endChangeSet();
-    }
-
-    /**
-     * `with`, `only`, `ignore` and `missing` are tag keywords only when they follow an expression.
-     * Anywhere else they are the name of a variable, an attribute or a hash key.
-     */
-    private function isAfterExpression(int $index, ?int $withIndex, Tokens $tokens): bool
-    {
-        $previous = $tokens->findPrevious(Token::EMPTY_TOKENS, $index - 1, exclude: true);
-        Assert::notFalse($previous, 'A name cannot be the first token.');
-
-        if ($previous === $withIndex) {
-            return false;
-        }
-
-        $token = $tokens->get($previous);
-
-        return $token->isMatching([Token::NAME_TYPE, Token::NUMBER_TYPE, Token::STRING_TYPE, Token::DQ_STRING_END_TYPE])
-            || $token->isMatching(Token::PUNCTUATION_TYPE, [')', ']', '}']);
     }
 }

@@ -6,3 +6,8 @@
 {{ include('template.html', {a: missing, b: only, c: with, d: ignore}) }}
 {{ include('template.html', {a: item.only, b: item.with}, false) }}
 {{ include(template ?? missing, [], true, true) }}
+{{ include(template|trim, [], true, true) }}
+{{ include('a.html', vars|default, false) }}
+{{ include(foo ? only : with, not only, false, true) }}
+{{ include("#{only}.html", merge(with, only), false) }}
+{{ include('template.html', (only), false) }}

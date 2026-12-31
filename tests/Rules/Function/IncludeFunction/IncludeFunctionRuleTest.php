@@ -56,6 +56,11 @@ final class IncludeFunctionRuleTest extends AbstractRuleTestCase
                 'IncludeFunction.Error:6:4' => 'Include function must be used instead of include tag.',
                 'IncludeFunction.Error:7:4' => 'Include function must be used instead of include tag.',
                 'IncludeFunction.Error:8:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:9:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:10:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:11:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:12:4' => 'Include function must be used instead of include tag.',
+                'IncludeFunction.Error:13:4' => 'Include function must be used instead of include tag.',
             ],
             __DIR__.'/IncludeFunctionRuleTest.keywordNames.twig',
         );
