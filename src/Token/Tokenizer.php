@@ -71,12 +71,12 @@ final class Tokenizer implements TokenizerInterface
 
     private Tokens $tokens;
 
+    private ?Token $lastNonEmptyToken = null;
+
     /**
-     * The last two non-empty tokens, the most recent first.
-     *
-     * @var array{Token|null, Token|null}
+     * Whether the next non-empty token is expected to be an operand.
      */
-    private array $lastNonEmptyTokens = [null, null];
+    private bool $expectsOperand = false;
 
     /**
      * @var list<array{fullMatch: string, position: int, match: string}>
@@ -189,7 +189,8 @@ final class Tokenizer implements TokenizerInterface
         $this->line = 1;
         $this->currentExpressionStarter = 0;
         $this->tokens = new Tokens();
-        $this->lastNonEmptyTokens = [null, null];
+        $this->lastNonEmptyToken = null;
+        $this->expectsOperand = false;
         $this->state = [];
         $this->bracketsAndTernary = [];
 
@@ -325,7 +326,8 @@ final class Tokenizer implements TokenizerInterface
         $relatedToken?->setRelatedToken($token);
 
         if (!\in_array($type, Token::EMPTY_TOKENS, true)) {
-            $this->lastNonEmptyTokens = [$token, $this->lastNonEmptyTokens[0]];
+            $this->expectsOperand = $this->isOperandExpectedAfter($token);
+            $this->lastNonEmptyToken = $token;
         }
         $this->tokens->add($token);
 
@@ -688,10 +690,7 @@ final class Tokenizer implements TokenizerInterface
 
             $this->pushToken(Token::OPERATOR_TYPE, $operator);
         } else {
-            $previousToken = $this->lastNonEmptyTokens[0];
-            Assert::notNull($previousToken, 'An operator cannot be the first non empty token.');
-
-            $isUnary = $this->expectsOperand($previousToken);
+            $isUnary = $this->expectsOperand;
 
             // A word-based token that is not a known unary operator is a name used as a variable
             // e.g. `{% for row in matches %}` where `matches` is the iterable, not the operator
@@ -708,9 +707,15 @@ final class Tokenizer implements TokenizerInterface
         }
     }
 
-    private function expectsOperand(Token $previousToken): bool
+    private function isOperandExpectedAfter(Token $token): bool
     {
-        return $previousToken->isMatching([
+        if ($token->isMatching(Token::NAME_TYPE)) {
+            // A name is a variable where an operand is expected,
+            // otherwise it's a tag keyword, e.g. `with` in `{% include 'a' with vars %}`
+            return !$this->expectsOperand;
+        }
+
+        return $token->isMatching([
             // {{ 1 * -2 }}
             Token::OPERATOR_TYPE,
             // {{ -2 }}
@@ -727,7 +732,7 @@ final class Tokenizer implements TokenizerInterface
             Token::NAMED_ARGUMENT_SEPARATOR_TYPE,
         ])
         // {{ 1 + (-2) }}
-        || $previousToken->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
+        || $token->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
     }
 
     private function lexTernary(string $operator): void
@@ -751,7 +756,7 @@ final class Tokenizer implements TokenizerInterface
             $this->pushToken(Token::BLOCK_NAME_TYPE, $name);
             $this->setStateParam('blockName', $name);
         } else {
-            $lastNonEmptyToken = $this->lastNonEmptyTokens[0];
+            $lastNonEmptyToken = $this->lastNonEmptyToken;
             Assert::notNull($lastNonEmptyToken, 'A name cannot be the first non empty token.');
 
             if ($lastNonEmptyToken->isMatching(Token::BLOCK_NAME_TYPE, 'macro')) {
@@ -822,14 +827,10 @@ final class Tokenizer implements TokenizerInterface
         }
 
         if ('(' === $currentCode) {
-            [$callee, $beforeCallee] = $this->lastNonEmptyTokens;
-            if (null !== $callee && Token::NAME_TYPE === $callee->getType()) {
-                Assert::notNull($beforeCallee, 'A name cannot be the first non empty token.');
-
-                // A name following a complete expression is a tag keyword, e.g. `{% include 'a' with (vars) %}`
-                if ($this->expectsOperand($beforeCallee)) {
-                    $callee->setType(Token::FUNCTION_NAME_TYPE);
-                }
+            $callee = $this->lastNonEmptyToken;
+            // A tag keyword is followed by an operand, e.g. `with` in `{% include 'a' with (vars) %}`
+            if (null !== $callee && Token::NAME_TYPE === $callee->getType() && !$this->expectsOperand) {
+                $callee->setType(Token::FUNCTION_NAME_TYPE);
             }
 
             $token = $this->pushToken(Token::PUNCTUATION_TYPE, $currentCode);
