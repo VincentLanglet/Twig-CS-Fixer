@@ -65,6 +65,13 @@ final class Tokenizer implements TokenizerInterface
      */
     private readonly array $unaryAlphaOperators;
 
+    /**
+     * Tests which can be used without parentheses, e.g. `same as` in `{{ foo is same as -1 }}`.
+     *
+     * @var list<string>
+     */
+    private readonly array $testsWithOneMandatoryArgument;
+
     private int $cursor = 0;
 
     private int $lastEOL = 0;
@@ -109,6 +116,7 @@ final class Tokenizer implements TokenizerInterface
     public function __construct(Environment $env)
     {
         [$this->operatorRegex, $this->unaryAlphaOperators] = $this->precomputeOperators($env);
+        $this->testsWithOneMandatoryArgument = $this->precomputeTestsWithOneMandatoryArgument($env);
         $this->tokens = new Tokens();
     }
 
@@ -772,6 +780,14 @@ final class Tokenizer implements TokenizerInterface
             return !$this->isInfixPosition;
         }
 
+        if ($token->isMatching(Token::TEST_NAME_TYPE)) {
+            // A test can have an argument without parentheses, e.g. `{{ foo is same as -1 }}`
+            $relatedToken = $token->getRelatedToken();
+            $testName = null !== $relatedToken ? $relatedToken->getValue().' '.$token->getValue() : $token->getValue();
+
+            return !\in_array($testName, $this->testsWithOneMandatoryArgument, true);
+        }
+
         // Tokens which are followed by a prefix position
         return !$token->isMatching([
             // {{ 1 * -2 }}
@@ -1019,6 +1035,22 @@ final class Tokenizer implements TokenizerInterface
         }
 
         return ['/'.implode('|', $regex).'/A', $unaryAlphaOperators];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function precomputeTestsWithOneMandatoryArgument(Environment $env): array
+    {
+        $tests = [];
+        // @phpstan-ignore-next-line method.internal
+        foreach ($env->getTests() as $test) {
+            if ($test->hasOneMandatoryArgument()) {
+                $tests[] = $test->getName();
+            }
+        }
+
+        return $tests;
     }
 
     private function extractIgnoredViolations(string $comment): void
