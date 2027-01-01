@@ -266,7 +266,7 @@ final class Tokenizer implements TokenizerInterface
     {
         Assert::notEmpty($this->state, 'Cannot get state params without a current state.');
 
-        return $this->state[\count($this->state) - 1][1][$name];
+        return $this->state[\count($this->state) - 1][1][$name] ?? null;
     }
 
     private function hasStateParam(string $name): bool
@@ -707,6 +707,8 @@ final class Tokenizer implements TokenizerInterface
 
     private function lexOperator(string $operator): void
     {
+        $isAssignedName = 'assignedNames' === $this->getStateParam('blockSection');
+
         if ('?' === $operator) {
             $this->lexTernary($operator);
         } elseif ('=' === $operator) {
@@ -740,7 +742,12 @@ final class Tokenizer implements TokenizerInterface
 
             // A word-based token that is not a known unary operator is a name used as a variable
             // e.g. `{% for row in matches %}` where `matches` is the iterable, not the operator
-            if ($isUnary && ctype_alpha($operator[0]) && !\in_array($operator, $this->unaryAlphaOperators, true)) {
+            // Any word-based operator is a name when assigned, e.g. `{% set not = 1 %}`
+            if (
+                $isUnary
+                && ctype_alpha($operator[0])
+                && (!\in_array($operator, $this->unaryAlphaOperators, true) || $isAssignedName)
+            ) {
                 $this->lexName($operator);
 
                 return;
@@ -750,6 +757,11 @@ final class Tokenizer implements TokenizerInterface
                 $isUnary ? Token::UNARY_OPERATOR_TYPE : Token::OPERATOR_TYPE,
                 $operator,
             );
+        }
+
+        // The assigned names end with the first operator, e.g. `=` in `{% set a = 1 %}` or `in` in `{% for a in b %}`
+        if ($isAssignedName) {
+            $this->setStateParam('blockSection', null);
         }
     }
 
@@ -801,6 +813,10 @@ final class Tokenizer implements TokenizerInterface
         if (self::STATE_BLOCK === $this->getState() && !$this->hasStateParam('blockName')) {
             $this->pushToken(Token::BLOCK_NAME_TYPE, $name);
             $this->setStateParam('blockName', $name);
+            if (\in_array($name, ['set', 'for'], true)) {
+                // The assigned names follow, e.g. `a, b` in `{% set a, b = 1, 2 %}`
+                $this->setStateParam('blockSection', 'assignedNames');
+            }
         } else {
             $lastNonEmptyToken = $this->lastNonEmptyToken;
             Assert::notNull($lastNonEmptyToken, 'A name cannot be the first non empty token.');
@@ -1018,10 +1034,6 @@ final class Tokenizer implements TokenizerInterface
 
     private function processIgnoredViolations(): void
     {
-        if (!$this->hasStateParam('ignoredViolations')) {
-            return;
-        }
-
         $ignoredViolations = $this->getStateParam('ignoredViolations');
         if (null === $ignoredViolations) {
             return;

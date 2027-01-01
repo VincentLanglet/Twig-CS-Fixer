@@ -39,6 +39,8 @@ final class VariableNameRuleTest extends AbstractRuleTestCase
             'VariableName.Error:9:8' => 'The var name must use snake_case; expected foo_bar.',
             'VariableName.Error:11:8' => 'The var name must use snake_case; expected foo_bar.',
             'VariableName.Error:12:8' => 'The var name must use snake_case; expected foo_bar.',
+            'VariableName.Error:14:13' => 'The var name must use snake_case; expected foo_bar.',
+            'VariableName.Error:15:29' => 'The var name must use snake_case; expected foo_bar.',
         ]);
     }
 
@@ -63,6 +65,10 @@ final class VariableNameRuleTest extends AbstractRuleTestCase
             'VariableName.Error:7:16' => 'The var name must use PascalCase; expected UserFoo.',
             'VariableName.Error:11:8' => 'The var name must use PascalCase; expected FooBar.',
             'VariableName.Error:12:8' => 'The var name must use PascalCase; expected FooBar.',
+            'VariableName.Error:14:8' => 'The var name must use PascalCase; expected Foo.',
+            'VariableName.Error:14:13' => 'The var name must use PascalCase; expected FooBar.',
+            'VariableName.Error:15:8' => 'The var name must use PascalCase; expected Not.',
+            'VariableName.Error:15:29' => 'The var name must use PascalCase; expected FooBar.',
         ]);
     }
 
@@ -76,6 +82,8 @@ final class VariableNameRuleTest extends AbstractRuleTestCase
             'VariableName.Error:7:16' => 'The var name must use snake_case; expected user_foo.',
             'VariableName.Error:9:8' => 'The var name must use snake_case; expected foo_bar.',
             'VariableName.Error:12:8' => 'The var name must use snake_case; expected _foo_bar.',
+            'VariableName.Error:14:13' => 'The var name must use snake_case; expected foo_bar.',
+            'VariableName.Error:15:29' => 'The var name must use snake_case; expected foo_bar.',
         ]);
     }
 }
