@@ -50,7 +50,8 @@ final class Tokenizer implements TokenizerInterface
     private const PUNCTUATIONS = ['(', ')', '[', ']', '{', '}', ':', ','];
 
     /**
-     * Whitespaces other than tabs and end of lines, like Twig which relies on `\s`.
+     * Whitespaces lexed as WHITESPACE_TYPE, since tabs and end of lines have their own token types.
+     * It includes `\f` and `\v` which are also whitespaces for Twig.
      */
     private const WHITESPACES = " \f\v";
 
@@ -520,7 +521,7 @@ final class Tokenizer implements TokenizerInterface
         } else {
             $length = strcspn(
                 $this->code,
-                "\t\r\n".self::WHITESPACES,
+                " \t\r\n\f\v", // Any whitespace
                 $this->cursor,
                 // Stop if cursor reaches the next expression starter.
                 $limit > $this->cursor ? $limit - $this->cursor : null,
