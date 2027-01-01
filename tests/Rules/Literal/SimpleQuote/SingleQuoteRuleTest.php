@@ -38,6 +38,8 @@ final class SingleQuoteRuleTest extends AbstractRuleTestCase
             'SingleQuote.Error:7:15' => 'String should be declared with single quotes.',
             'SingleQuote.Error:10:15' => 'String should be declared with single quotes.',
             'SingleQuote.Error:11:15' => 'String should be declared with single quotes.',
+            'SingleQuote.Error:15:15' => 'String should be declared with single quotes.',
+            'SingleQuote.Error:16:16' => 'String should be declared with single quotes.',
         ], fixedFilePath: __DIR__.'/SingleQuoteRuleTest.all.fixed.twig');
     }
 }
