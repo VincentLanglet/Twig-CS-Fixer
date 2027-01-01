@@ -28,7 +28,8 @@ final class Tokenizer implements TokenizerInterface
     private const STATE_INLINE_DOC_COMMENT = 8;
 
     public const NAME_PATTERN = '[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*';
-    public const NUMBER_PATTERN = '[0-9]+(?:\.[0-9]+)?([Ee][+\-][0-9]+)?';
+    // Same as Twig's Lexer, with underscores, e.g. `1_000`, and an optional exponent sign, e.g. `1e3`
+    public const NUMBER_PATTERN = '[0-9]+(?:_[0-9]+)*(?:\.[0-9]+(?:_[0-9]+)*)?(?:[eE][+\-]?[0-9]+(?:_[0-9]+)*)?';
     private const SQ_STRING_PATTERN = '[^\'\\\\]*(?:\\\\.[^\'\\\\]*)*';
     private const DQ_STRING_PATTERN = '[^#"\\\\]*(?:(?:\\\\.|#(?!\{))[^#"\\\\]*)*';
 
