@@ -791,28 +791,20 @@ final class Tokenizer implements TokenizerInterface
      */
     private function isAssignmentTarget(): bool
     {
-        if (
-            self::STATE_BLOCK !== $this->getState()
-            || !$this->hasStateParam('blockName')
-            || !\in_array($this->getStateParam('blockName'), ['set', 'for'], true)
-        ) {
-            return false;
-        }
-
         $lastNonEmptyToken = $this->lastNonEmptyToken;
-        Assert::notNull($lastNonEmptyToken, 'A block name is a non empty token.');
+        Assert::notNull($lastNonEmptyToken, 'An operator cannot be the first non empty token.');
 
-        // The targets directly follow the block name, separated by commas.
-        // Skipping one token per comma cannot reach the block name from the values, e.g. `{% set a = b, not c %}`.
+        // The targets are the only names and commas between the block name and the next token.
         $index = $this->tokens->getIndex($lastNonEmptyToken);
-        while ($this->tokens->get($index)->isMatching(Token::PUNCTUATION_TYPE, ',')) {
+        while (
+            $this->tokens->get($index)->isMatching(Token::NAME_TYPE)
+            || $this->tokens->get($index)->isMatching(Token::PUNCTUATION_TYPE, ',')
+        ) {
             $index = $this->tokens->findPrevious(Token::EMPTY_TOKENS, $index - 1, exclude: true);
-            Assert::notFalse($index, 'A comma cannot be the first non empty token.');
-            $index = $this->tokens->findPrevious(Token::EMPTY_TOKENS, $index - 1, exclude: true);
-            Assert::notFalse($index, 'A comma cannot be the second non empty token.');
+            Assert::notFalse($index, 'A name or a comma cannot be the first non empty token.');
         }
 
-        return $this->tokens->get($index)->isMatching(Token::BLOCK_NAME_TYPE);
+        return $this->tokens->get($index)->isMatching(Token::BLOCK_NAME_TYPE, ['set', 'for']);
     }
 
     private function lexTernary(string $operator): void
