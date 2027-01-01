@@ -901,9 +901,14 @@ final class Tokenizer implements TokenizerInterface
                 $isUnary = $expressionParser instanceof PrefixExpressionParserInterface;
 
                 // Same as Twig's Lexer, some parsers like `literal` do not rely on an operator since Twig 3.24
-                $operatorTokens = method_exists($expressionParser, 'getOperatorTokens')
-                    ? $expressionParser->getOperatorTokens()
-                    : [$expressionParser->getName(), ...$expressionParser->getAliases()];
+                if (method_exists($expressionParser, 'getOperatorTokens')) {
+                    $operatorTokens = $expressionParser->getOperatorTokens();
+                } else {
+                    // @codeCoverageIgnoreStart
+                    $operatorTokens = [$expressionParser->getName(), ...$expressionParser->getAliases()];
+                    // @codeCoverageIgnoreEnd
+                }
+
                 foreach ($operatorTokens as $name) {
                     // Avoid conflict with PUNCTUATION_TYPE
                     if (\in_array($name, self::PUNCTUATIONS, true)) {
