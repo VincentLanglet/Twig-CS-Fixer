@@ -30,6 +30,7 @@ class EndBlockNameRuleTest extends AbstractRuleTestCase
             'EndBlockName.Error:14:4' => 'The endblock must have the "test" name.',
             'EndBlockName.Error:18:4' => 'The endblock must have the "outer_block" name.',
             'EndBlockName.Error:21:8' => 'The endblock must have the "inner_block" name.',
+            'EndBlockName.Error:27:4' => 'The endblock must have the "with_short" name.',
         ]);
     }
 
@@ -39,7 +40,8 @@ class EndBlockNameRuleTest extends AbstractRuleTestCase
             'EndBlockName.Error:14:4' => 'The endblock must have the "test" name.',
             'EndBlockName.Error:18:4' => 'The endblock must have the "outer_block" name.',
             'EndBlockName.Error:21:8' => 'The endblock must have the "inner_block" name.',
-        ], fixedFilePath: __DIR__.'/EndNameBlockRuleTest.fixed.block.twig');
+            'EndBlockName.Error:27:4' => 'The endblock must have the "with_short" name.',
+        ], fixedFilePath: __DIR__.'/EndBlockNameRuleTest.fixed.block.twig');
     }
 
     public function testRuleWithMacro(): void
@@ -49,6 +51,11 @@ class EndBlockNameRuleTest extends AbstractRuleTestCase
             'EndBlockName.Error:6:4' => 'The endmacro must have the "outer_macro" name.',
             'EndBlockName.Error:9:8' => 'The endmacro must have the "inner_macro" name.',
         ], fixedFilePath: __DIR__.'/EndBlockNameRuleTest.fixed.macro.twig');
+    }
+
+    public function testRuleWithoutOpeningTag(): void
+    {
+        $this->checkRule(new EndBlockNameRule(), [], filePath: __DIR__.'/EndBlockNameRuleTest.orphan.twig');
     }
 
     public function testRuleWithoutBlockName(): void
