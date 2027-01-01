@@ -1154,6 +1154,35 @@ final class TokenizerTest extends TestCase
                 73 => Token::EOF_TYPE,
             ],
         ];
+
+        yield [
+            __DIR__.'/Fixtures/test25.twig',
+            [
+                0 => Token::BLOCK_START_TYPE,
+                1 => Token::WHITESPACE_TYPE,
+                2 => Token::BLOCK_NAME_TYPE,
+                3 => Token::WHITESPACE_TYPE,
+                4 => Token::NAME_TYPE,
+                5 => Token::WHITESPACE_TYPE,
+                6 => Token::OPERATOR_TYPE,
+                7 => Token::WHITESPACE_TYPE,
+                8 => Token::NUMBER_TYPE,
+                9 => Token::WHITESPACE_TYPE,
+                10 => Token::BLOCK_END_TYPE,
+                11 => Token::EOL_TYPE,
+                12 => Token::VAR_START_TYPE,
+                13 => Token::WHITESPACE_TYPE,
+                14 => Token::NAME_TYPE,
+                15 => Token::WHITESPACE_TYPE,
+                16 => Token::OPERATOR_TYPE,
+                17 => Token::WHITESPACE_TYPE,
+                18 => Token::NAME_TYPE,
+                19 => Token::WHITESPACE_TYPE,
+                20 => Token::VAR_END_TYPE,
+                21 => Token::EOL_TYPE,
+                22 => Token::EOF_TYPE,
+            ],
+        ];
     }
 
     /**

@@ -895,7 +895,12 @@ final class Tokenizer implements TokenizerInterface
             // @phpstan-ignore-next-line method.internal
             foreach ($env->getExpressionParsers() as $expressionParser) {
                 $isUnary = $expressionParser instanceof PrefixExpressionParserInterface;
-                foreach ([$expressionParser->getName(), ...$expressionParser->getAliases()] as $name) {
+
+                // Same as Twig's Lexer, some parsers like `literal` do not rely on an operator since Twig 3.24
+                $operatorTokens = method_exists($expressionParser, 'getOperatorTokens')
+                    ? $expressionParser->getOperatorTokens()
+                    : [$expressionParser->getName(), ...$expressionParser->getAliases()];
+                foreach ($operatorTokens as $name) {
                     // Avoid conflict with PUNCTUATION_TYPE
                     if (\in_array($name, self::PUNCTUATIONS, true)) {
                         continue;
