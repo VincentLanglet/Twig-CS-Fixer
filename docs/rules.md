@@ -56,6 +56,7 @@
 - **IncludeFunctionRule**:
 
   Ensures that include function is used instead of include tag.
+  Twig removes the new line following a `%}` but not a `}}`, so the rendered output keeps this new line after the fix.
 
 - **IndentRule** (Configurable):
 
