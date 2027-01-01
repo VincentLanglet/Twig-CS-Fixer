@@ -47,3 +47,12 @@
 } %}
 {{ emptyCall(
 ) }}
+
+{% include 'a.html' with (
+    vars
+) only %}
+
+{% embed 'a.html' with attribute(
+    vars,
+    'b',
+) %}{% endembed %}

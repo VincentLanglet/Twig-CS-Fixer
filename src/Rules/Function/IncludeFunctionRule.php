@@ -66,8 +66,7 @@ final class IncludeFunctionRule extends AbstractFixableRule
                 continue;
             }
 
-            // `with (foo)` is tokenized as a function name.
-            if (!$expectOperand && $token->isMatching([Token::NAME_TYPE, Token::FUNCTION_NAME_TYPE])) {
+            if (!$expectOperand && $token->isMatching(Token::NAME_TYPE)) {
                 switch ([$token->getValue(), $lastKeyword]) {
                     case ['ignore', null]:
                         $lastKeyword = 'ignore';
