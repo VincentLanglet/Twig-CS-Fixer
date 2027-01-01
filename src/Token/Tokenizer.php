@@ -37,7 +37,7 @@ final class Tokenizer implements TokenizerInterface
     private const REGEX_COMMENT_END = '/[-~]?#}/'; // Must not be anchored
     private const REGEX_DOC_COMMENT_END = '/[-~]?##}|[-~]?#}/'; // Must not be anchored
     private const REGEX_VAR_END = '/[-~]?}}/A';
-    private const REGEX_VERBATIM_END = '/{%[-~]?\s*?endverbatim\s*?[-~]?%}/A';
+    private const REGEX_VERBATIM_END = '/{%[-~]?\s*endverbatim\s*[-~]?%}/'; // Must not be anchored
     private const REGEX_INTERPOLATION_START = '/#{/A';
     private const REGEX_INTERPOLATION_END = '/}/A';
 
@@ -200,6 +200,7 @@ final class Tokenizer implements TokenizerInterface
         $this->isInfixPosition = false;
         $this->state = [];
         $this->bracketsAndTernary = [];
+        $this->isVerbatim = false;
 
         $this->code = $source->getCode();
         $this->end = \strlen($this->code);
@@ -407,8 +408,41 @@ final class Tokenizer implements TokenizerInterface
 
             $this->isVerbatim = 'verbatim' === $this->getStateParam('blockName');
             $this->popState();
+
+            if ($this->isVerbatim) {
+                $this->startVerbatim();
+            }
         } else {
             $this->lexExpression();
+        }
+    }
+
+    /**
+     * @throws CannotTokenizeException
+     */
+    private function startVerbatim(): void
+    {
+        // Like Twig, search the end tag directly since the verbatim content is not lexed.
+        if (1 !== preg_match(self::REGEX_VERBATIM_END, $this->code, $match, \PREG_OFFSET_CAPTURE, $this->cursor)) {
+            throw CannotTokenizeException::unclosedVerbatim($this->line);
+        }
+        $endPosition = $match[0][1];
+
+        // Skip the expression starters inside the verbatim content.
+        while ($this->hasExpressionStarter() && $this->getExpressionStarter()['position'] < $endPosition) {
+            $this->moveCurrentExpressionStarter();
+        }
+
+        // The end tag is not an expression starter, yet if one inside the verbatim content overlaps it.
+        // e.g., the `{{` in `{{% endverbatim %}`.
+        if (!$this->hasExpressionStarter() || $endPosition !== $this->getExpressionStarter()['position']) {
+            preg_match(self::REGEX_EXPRESSION_START, $this->code, $match, 0, $endPosition);
+            Assert::keyExists($match, 1, 'The end tag is an expression starter.');
+            array_splice($this->expressionStarters, $this->currentExpressionStarter, 0, [[
+                'fullMatch' => $match[0],
+                'position' => $endPosition,
+                'match' => $match[1],
+            ]]);
         }
     }
 
@@ -563,16 +597,6 @@ final class Tokenizer implements TokenizerInterface
 
     private function lexStart(): void
     {
-        if (
-            $this->isVerbatim
-            && 1 !== preg_match(self::REGEX_VERBATIM_END, $this->code, $match, 0, $this->cursor)
-        ) {
-            // Skip this expression starter since we're still in verbatim mode
-            $this->moveCurrentExpressionStarter();
-
-            return;
-        }
-
         $expressionStarter = $this->getExpressionStarter();
         if ('{##' === $expressionStarter['match']) {
             $state = self::STATE_DOC_COMMENT;
