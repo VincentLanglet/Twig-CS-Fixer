@@ -69,6 +69,7 @@ final class VariableNameRuleTest extends AbstractRuleTestCase
             'VariableName.Error:14:13' => 'The var name must use PascalCase; expected FooBar.',
             'VariableName.Error:15:8' => 'The var name must use PascalCase; expected Not.',
             'VariableName.Error:15:29' => 'The var name must use PascalCase; expected FooBar.',
+            'VariableName.Error:16:11' => 'The var name must use PascalCase; expected Élément.',
         ]);
     }
 

@@ -14,6 +14,10 @@ final class StringUtil
      */
     public static function toSnakeCase(string $string): string
     {
+        if (self::hasNoWord($string)) {
+            return $string;
+        }
+
         return (new UnicodeString($string))
             ->replaceMatches('/[^\pL_0-9]++/u', '_')
             ->replaceMatches('/(\p{Lu}+)(\p{Lu}\p{Ll})/u', '\1_\2')
@@ -26,16 +30,36 @@ final class StringUtil
 
     public static function toCamelCase(string $string): string
     {
+        if (self::hasNoWord($string)) {
+            return $string;
+        }
+
         return (new UnicodeString($string))->camel()->toString();
     }
 
     public static function toPascalCase(string $string): string
     {
-        return ucfirst(static::toCamelCase($string));
+        if (self::hasNoWord($string)) {
+            return $string;
+        }
+
+        return (new UnicodeString($string))->camel()->title()->toString();
     }
 
     public static function toKebabCase(string $string): string
     {
+        if (self::hasNoWord($string)) {
+            return $string;
+        }
+
         return str_replace('_', '-', self::toSnakeCase($string));
+    }
+
+    /**
+     * A string without letters or digits, e.g. the `_` placeholder, cannot be converted.
+     */
+    private static function hasNoWord(string $string): bool
+    {
+        return 1 !== preg_match('/[\pL0-9]/u', $string);
     }
 }
