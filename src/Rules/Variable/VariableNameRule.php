@@ -41,24 +41,23 @@ final class VariableNameRule extends AbstractRule implements ConfigurableRuleInt
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-
-        if ($token->isMatching(Token::BLOCK_NAME_TYPE, 'set')) {
-            $nameTokenIndex = $tokens->findNext(Token::NAME_TYPE, $tokenIndex);
-            Assert::notFalse($nameTokenIndex, 'A BLOCK_NAME_TYPE "set" must be followed by a name');
-
-            $this->validateVariable($tokens->get($nameTokenIndex));
-        } elseif ($token->isMatching(Token::BLOCK_NAME_TYPE, 'for')) {
-            $nameTokenIndex = $tokens->findNext(Token::NAME_TYPE, $tokenIndex);
-            Assert::notFalse($nameTokenIndex, 'A BLOCK_NAME_TYPE "for" must be followed by a name');
-
-            $secondNameTokenIndex = $tokens->findNext([Token::NAME_TYPE, Token::OPERATOR_TYPE], $nameTokenIndex + 1);
-            Assert::notFalse($secondNameTokenIndex, 'A BLOCK_NAME_TYPE "for" must use the "in" operator');
-
-            $this->validateVariable($tokens->get($nameTokenIndex));
-            if ($tokens->get($secondNameTokenIndex)->isMatching(Token::NAME_TYPE)) {
-                $this->validateVariable($tokens->get($secondNameTokenIndex));
-            }
+        if (!$token->isMatching(Token::BLOCK_NAME_TYPE, ['set', 'for'])) {
+            return;
         }
+
+        // Every assignment target is validated, e.g. `a, b` in `{% set a, b = 1, 2 %}` or `{% for a, b in c %}`.
+        $index = $tokenIndex;
+        do {
+            $nameTokenIndex = $tokens->findNext(Token::EMPTY_TOKENS, $index + 1, exclude: true);
+            Assert::notFalse($nameTokenIndex, 'A BLOCK_NAME_TYPE cannot be the last non empty token.');
+            $nameToken = $tokens->get($nameTokenIndex);
+            Assert::true($nameToken->isMatching(Token::NAME_TYPE), 'An assignment target must be a name.');
+
+            $this->validateVariable($nameToken);
+
+            $index = $tokens->findNext(Token::EMPTY_TOKENS, $nameTokenIndex + 1, exclude: true);
+            Assert::notFalse($index, 'A NAME_TYPE cannot be the last non empty token.');
+        } while ($tokens->get($index)->isMatching(Token::PUNCTUATION_TYPE, ','));
     }
 
     private function validateVariable(Token $token): void
