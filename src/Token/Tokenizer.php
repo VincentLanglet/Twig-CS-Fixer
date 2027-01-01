@@ -396,11 +396,14 @@ final class Tokenizer implements TokenizerInterface
      */
     private function lexBlock(): void
     {
-        preg_match(self::REGEX_BLOCK_END, $this->code, $match, \PREG_OFFSET_CAPTURE, $this->cursor);
-
-        if (isset($match[0]) && [] === $this->getBrackets()) {
+        if (
+            // Avoid running the regex on every token, since PCRE scans ahead for the `}`.
+            str_contains('-~%', $this->code[$this->cursor])
+            && 1 === preg_match(self::REGEX_BLOCK_END, $this->code, $match, 0, $this->cursor)
+            && [] === $this->getBrackets()
+        ) {
             $this->bracketsAndTernary = []; // To reset ternary
-            $this->pushToken(Token::BLOCK_END_TYPE, $match[0][0]);
+            $this->pushToken(Token::BLOCK_END_TYPE, $match[0]);
 
             $this->isVerbatim = 'verbatim' === $this->getStateParam('blockName');
             $this->popState();
@@ -414,11 +417,14 @@ final class Tokenizer implements TokenizerInterface
      */
     private function lexVariable(): void
     {
-        preg_match(self::REGEX_VAR_END, $this->code, $match, \PREG_OFFSET_CAPTURE, $this->cursor);
-
-        if (isset($match[0]) && [] === $this->getBrackets()) {
+        if (
+            // Avoid running the regex on every token, since PCRE scans ahead for the `}`.
+            str_contains('-~}', $this->code[$this->cursor])
+            && 1 === preg_match(self::REGEX_VAR_END, $this->code, $match, 0, $this->cursor)
+            && [] === $this->getBrackets()
+        ) {
             $this->bracketsAndTernary = []; // To reset ternary
-            $this->pushToken(Token::VAR_END_TYPE, $match[0][0]);
+            $this->pushToken(Token::VAR_END_TYPE, $match[0]);
             $this->popState();
         } else {
             $this->lexExpression();
@@ -430,26 +436,37 @@ final class Tokenizer implements TokenizerInterface
      */
     private function lexComment(bool $isDocumentation = false): void
     {
-        $regex = $isDocumentation ? self::REGEX_DOC_COMMENT_END : self::REGEX_COMMENT_END;
-        preg_match($regex, $this->code, $match, \PREG_OFFSET_CAPTURE, $this->cursor);
+        // Search the end once for the whole comment, rather than for each of its tokens.
+        if (!$this->hasStateParam('end')) {
+            $regex = $isDocumentation ? self::REGEX_DOC_COMMENT_END : self::REGEX_COMMENT_END;
+            preg_match($regex, $this->code, $match, \PREG_OFFSET_CAPTURE, $this->cursor);
 
-        if (!isset($match[0])) {
-            throw CannotTokenizeException::unclosedComment($this->line);
+            if (!isset($match[0])) {
+                throw CannotTokenizeException::unclosedComment($this->line);
+            }
+
+            $this->setStateParam('end', $match[0][0]);
+            $this->setStateParam('endPosition', (string) $match[0][1]);
         }
-        if ($match[0][1] === $this->cursor) {
+
+        $end = $this->getStateParam('end');
+        Assert::notNull($end, 'The comment end is set above.');
+        $endPosition = (int) $this->getStateParam('endPosition');
+
+        if ($endPosition === $this->cursor) {
             $endType = $isDocumentation ? Token::DOC_COMMENT_END_TYPE : Token::COMMENT_END_TYPE;
 
             $this->processIgnoredViolations();
-            $this->pushToken($endType, $match[0][0]);
+            $this->pushToken($endType, $end);
             $this->popState();
         } else {
             if (!$this->hasStateParam('ignoredViolations')) {
-                $comment = substr($this->code, $this->cursor, $match[0][1] - $this->cursor);
+                $comment = substr($this->code, $this->cursor, $endPosition - $this->cursor);
                 $this->extractIgnoredViolations($comment);
             }
 
             // Parse as text until the end position.
-            $this->lexData($match[0][1]);
+            $this->lexData($endPosition);
         }
     }
 
