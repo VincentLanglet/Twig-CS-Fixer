@@ -38,6 +38,7 @@ final class MacroArgumentNameRuleTest extends AbstractRuleTestCase
         $this->checkRule(new MacroArgumentNameRule(MacroArgumentNameRule::PASCAL_CASE), [
             'MacroArgumentName.Error:1:14' => 'The macro argument must use PascalCase; expected FooBar1.',
             'MacroArgumentName.Error:1:23' => 'The macro argument must use PascalCase; expected FooBar2.',
+            'MacroArgumentName.Error:3:17' => 'The macro argument must use PascalCase; expected Élément.',
         ]);
     }
 

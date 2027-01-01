@@ -43,6 +43,9 @@ final class StringUtilTest extends TestCase
         yield ['foo bar', 'foo_bar'];
         yield ['FOO BAR', 'foo_bar'];
         yield ['foo#/+bar', 'foo_bar'];
+        yield ['élément_rose', 'élément_rose'];
+        yield ['_', '_'];
+        yield ['__', '__'];
     }
 
     /**
@@ -77,6 +80,9 @@ final class StringUtilTest extends TestCase
         yield ['foo bar', 'fooBar'];
         yield ['FOO BAR', 'FOOBAR'];
         yield ['foo#/+bar', 'fooBar'];
+        yield ['élément_rose', 'élémentRose'];
+        yield ['_', '_'];
+        yield ['__', '__'];
     }
 
     /**
@@ -112,6 +118,9 @@ final class StringUtilTest extends TestCase
         yield ['foo bar', 'FooBar'];
         yield ['FOO BAR', 'FOOBAR'];
         yield ['foo#/+bar', 'FooBar'];
+        yield ['élément_rose', 'ÉlémentRose'];
+        yield ['_', '_'];
+        yield ['__', '__'];
     }
 
     /**
@@ -147,5 +156,8 @@ final class StringUtilTest extends TestCase
         yield ['foo bar', 'foo-bar'];
         yield ['FOO BAR', 'foo-bar'];
         yield ['foo#/+bar', 'foo-bar'];
+        yield ['élément_rose', 'élément-rose'];
+        yield ['_', '_'];
+        yield ['__', '__'];
     }
 }
