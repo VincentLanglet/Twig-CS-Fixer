@@ -74,9 +74,10 @@ final class Tokenizer implements TokenizerInterface
     private ?Token $lastNonEmptyToken = null;
 
     /**
-     * Whether the next non-empty token is expected to be an operand.
+     * Whether the next non-empty token is in infix position, i.e. after a value.
+     * For instance, `-` is a binary operator in infix position and a unary operator otherwise.
      */
-    private bool $expectsOperand = false;
+    private bool $isInfixPosition = false;
 
     /**
      * @var list<array{fullMatch: string, position: int, match: string}>
@@ -190,7 +191,7 @@ final class Tokenizer implements TokenizerInterface
         $this->currentExpressionStarter = 0;
         $this->tokens = new Tokens();
         $this->lastNonEmptyToken = null;
-        $this->expectsOperand = false;
+        $this->isInfixPosition = false;
         $this->state = [];
         $this->bracketsAndTernary = [];
 
@@ -326,7 +327,7 @@ final class Tokenizer implements TokenizerInterface
         $relatedToken?->setRelatedToken($token);
 
         if (!\in_array($type, Token::EMPTY_TOKENS, true)) {
-            $this->expectsOperand = $this->isOperandExpectedAfter($token);
+            $this->isInfixPosition = $this->isInfixPositionAfter($token);
             $this->lastNonEmptyToken = $token;
         }
         $this->tokens->add($token);
@@ -690,7 +691,7 @@ final class Tokenizer implements TokenizerInterface
 
             $this->pushToken(Token::OPERATOR_TYPE, $operator);
         } else {
-            $isUnary = $this->expectsOperand;
+            $isUnary = !$this->isInfixPosition;
 
             // A word-based token that is not a known unary operator is a name used as a variable
             // e.g. `{% for row in matches %}` where `matches` is the iterable, not the operator
@@ -707,15 +708,15 @@ final class Tokenizer implements TokenizerInterface
         }
     }
 
-    private function isOperandExpectedAfter(Token $token): bool
+    private function isInfixPositionAfter(Token $token): bool
     {
         if ($token->isMatching(Token::NAME_TYPE)) {
-            // A name is a variable where an operand is expected,
-            // otherwise it's a tag keyword, e.g. `with` in `{% include 'a' with vars %}`
-            return !$this->expectsOperand;
+            // A name in infix position is a tag keyword, e.g. `with` in `{% include 'a' with vars %}`
+            return !$this->isInfixPosition;
         }
 
-        return $token->isMatching([
+        // Tokens which are followed by a prefix position
+        return !$token->isMatching([
             // {{ 1 * -2 }}
             Token::OPERATOR_TYPE,
             // {{ -2 }}
@@ -732,7 +733,7 @@ final class Tokenizer implements TokenizerInterface
             Token::NAMED_ARGUMENT_SEPARATOR_TYPE,
         ])
         // {{ 1 + (-2) }}
-        || $token->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
+        && !$token->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
     }
 
     private function lexTernary(string $operator): void
@@ -828,8 +829,8 @@ final class Tokenizer implements TokenizerInterface
 
         if ('(' === $currentCode) {
             $callee = $this->lastNonEmptyToken;
-            // A tag keyword is followed by an operand, e.g. `with` in `{% include 'a' with (vars) %}`
-            if (null !== $callee && Token::NAME_TYPE === $callee->getType() && !$this->expectsOperand) {
+            // In infix position, a parenthesis is a function call, otherwise a grouping, e.g. `{% include 'a' with (vars) %}`
+            if (null !== $callee && Token::NAME_TYPE === $callee->getType() && $this->isInfixPosition) {
                 $callee->setType(Token::FUNCTION_NAME_TYPE);
             }
 
