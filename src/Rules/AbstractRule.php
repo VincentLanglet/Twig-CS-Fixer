@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Rules;
 
-use TwigCsFixer\Report\IgnoredViolationId;
+use TwigCsFixer\Report\IgnoredViolations;
 use TwigCsFixer\Report\Report;
 use TwigCsFixer\Report\Violation;
 use TwigCsFixer\Token\Token;
@@ -23,10 +23,7 @@ abstract class AbstractRule implements RuleInterface
         }
     }
 
-    /**
-     * @param list<IgnoredViolationId> $ignoredViolations
-     */
-    protected function init(?Report $report, array $ignoredViolations = []): void
+    protected function init(?Report $report, IgnoredViolations $ignoredViolations = new IgnoredViolations()): void
     {
         $this->report = $report;
         $this->ignoredViolations = $ignoredViolations;

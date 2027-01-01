@@ -11,6 +11,21 @@ use TwigCsFixer\Report\ViolationId;
 
 final class IgnoredViolationIdTest extends TestCase
 {
+    public function testGetLines(): void
+    {
+        $ignoredViolationId = new IgnoredViolationId(startLine: 2, endLine: 5);
+        static::assertSame(2, $ignoredViolationId->getStartLine());
+        static::assertSame(5, $ignoredViolationId->getEndLine());
+
+        $ignoredViolationId = IgnoredViolationId::fromString('short.id:4:2');
+        static::assertSame(4, $ignoredViolationId->getStartLine());
+        static::assertSame(4, $ignoredViolationId->getEndLine());
+
+        $ignoredViolationId = new IgnoredViolationId('short');
+        static::assertNull($ignoredViolationId->getStartLine());
+        static::assertNull($ignoredViolationId->getEndLine());
+    }
+
     /**
      * @dataProvider matchDataProvider
      */
