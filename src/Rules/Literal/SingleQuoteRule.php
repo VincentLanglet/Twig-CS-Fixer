@@ -45,11 +45,18 @@ final class SingleQuoteRule extends AbstractFixableRule implements ConfigurableR
             return;
         }
 
-        $content = substr($content, 1, -1);
-        $content = str_replace(
-            ['\\"', '\\#{', '#\\{', '\\\'', '\''],
-            ['"', '#{', '#{', '\'', '\\\''],
-            $content
+        // Escape sequences are read as a whole, so the `\'` in `"\\'"` is not mistaken for an escaped quote.
+        // Twig unescapes single and double quoted strings the same way, so other sequences are kept as is.
+        $content = preg_replace_callback(
+            '/#\\\\\{|\\\\.|\'/s',
+            static fn (array $match): string => match ($match[0]) {
+                '\'' => '\\\'',
+                '\\"' => '"',
+                '\\#' => '#',
+                '#\\{' => '#{',
+                default => $match[0],
+            },
+            substr($content, 1, -1),
         );
         $fixer->replaceToken($tokenIndex, '\''.$content.'\'');
     }
