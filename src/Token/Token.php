@@ -173,14 +173,18 @@ final class Token
      */
     public function isMatching(string|array $type, string|array $value = []): bool
     {
-        if (!\is_array($type)) {
-            $type = [$type];
-        }
-        if (!\is_array($value)) {
-            $value = [$value];
+        // Every rule calls this method for every token, so avoid wrapping strings in arrays.
+        $isMatchingType = \is_string($type)
+            ? $this->type === $type
+            : \in_array($this->type, $type, true);
+        if (!$isMatchingType) {
+            return false;
         }
 
-        return \in_array($this->getType(), $type, true)
-            && ([] === $value || \in_array($this->getValue(), $value, true));
+        if (\is_string($value)) {
+            return $this->value === $value;
+        }
+
+        return [] === $value || \in_array($this->value, $value, true);
     }
 }
