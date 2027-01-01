@@ -626,43 +626,42 @@ final class TokenizerTest extends TestCase
                 21 => Token::EOL_TYPE,
                 22 => Token::WHITESPACE_TYPE,
                 23 => Token::VERBATIM_TEXT_TYPE,
-                24 => Token::VERBATIM_TEXT_TYPE,
-                25 => Token::WHITESPACE_TYPE,
-                26 => Token::VERBATIM_TEXT_TYPE,
-                27 => Token::WHITESPACE_TYPE,
-                28 => Token::VERBATIM_TEXT_TYPE,
-                29 => Token::EOL_TYPE,
-                30 => Token::WHITESPACE_TYPE,
-                31 => Token::VERBATIM_TEXT_TYPE,
-                32 => Token::WHITESPACE_TYPE,
-                33 => Token::VERBATIM_TEXT_TYPE,
-                34 => Token::WHITESPACE_TYPE,
-                35 => Token::VERBATIM_TEXT_TYPE,
-                36 => Token::EOL_TYPE,
-                37 => Token::WHITESPACE_TYPE,
-                38 => Token::VERBATIM_TEXT_TYPE,
-                39 => Token::EOL_TYPE,
-                40 => Token::BLOCK_START_TYPE,
-                41 => Token::WHITESPACE_TYPE,
-                42 => Token::BLOCK_NAME_TYPE,
-                43 => Token::WHITESPACE_TYPE,
-                44 => Token::BLOCK_END_TYPE,
-                45 => Token::EOL_TYPE,
-                46 => Token::BLOCK_START_TYPE,
-                47 => Token::WHITESPACE_TYPE,
-                48 => Token::BLOCK_NAME_TYPE,
-                49 => Token::WHITESPACE_TYPE,
-                50 => Token::NAME_TYPE,
-                51 => Token::WHITESPACE_TYPE,
-                52 => Token::OPERATOR_TYPE,
-                53 => Token::WHITESPACE_TYPE,
-                54 => Token::NAME_TYPE,
-                55 => Token::WHITESPACE_TYPE,
-                56 => Token::BLOCK_END_TYPE,
-                57 => Token::EOL_TYPE,
-                58 => Token::TEXT_TYPE,
-                59 => Token::EOL_TYPE,
-                60 => Token::EOF_TYPE,
+                24 => Token::WHITESPACE_TYPE,
+                25 => Token::VERBATIM_TEXT_TYPE,
+                26 => Token::WHITESPACE_TYPE,
+                27 => Token::VERBATIM_TEXT_TYPE,
+                28 => Token::EOL_TYPE,
+                29 => Token::WHITESPACE_TYPE,
+                30 => Token::VERBATIM_TEXT_TYPE,
+                31 => Token::WHITESPACE_TYPE,
+                32 => Token::VERBATIM_TEXT_TYPE,
+                33 => Token::WHITESPACE_TYPE,
+                34 => Token::VERBATIM_TEXT_TYPE,
+                35 => Token::EOL_TYPE,
+                36 => Token::WHITESPACE_TYPE,
+                37 => Token::VERBATIM_TEXT_TYPE,
+                38 => Token::EOL_TYPE,
+                39 => Token::BLOCK_START_TYPE,
+                40 => Token::WHITESPACE_TYPE,
+                41 => Token::BLOCK_NAME_TYPE,
+                42 => Token::WHITESPACE_TYPE,
+                43 => Token::BLOCK_END_TYPE,
+                44 => Token::EOL_TYPE,
+                45 => Token::BLOCK_START_TYPE,
+                46 => Token::WHITESPACE_TYPE,
+                47 => Token::BLOCK_NAME_TYPE,
+                48 => Token::WHITESPACE_TYPE,
+                49 => Token::NAME_TYPE,
+                50 => Token::WHITESPACE_TYPE,
+                51 => Token::OPERATOR_TYPE,
+                52 => Token::WHITESPACE_TYPE,
+                53 => Token::NAME_TYPE,
+                54 => Token::WHITESPACE_TYPE,
+                55 => Token::BLOCK_END_TYPE,
+                56 => Token::EOL_TYPE,
+                57 => Token::TEXT_TYPE,
+                58 => Token::EOL_TYPE,
+                59 => Token::EOF_TYPE,
             ],
         ];
 
@@ -1213,6 +1212,62 @@ final class TokenizerTest extends TestCase
                 22 => Token::EOF_TYPE,
             ],
         ];
+
+        yield [
+            __DIR__.'/Fixtures/test26.twig',
+            [
+                0 => Token::BLOCK_START_TYPE,
+                1 => Token::WHITESPACE_TYPE,
+                2 => Token::BLOCK_NAME_TYPE,
+                3 => Token::WHITESPACE_TYPE,
+                4 => Token::BLOCK_END_TYPE,
+                5 => Token::VERBATIM_TEXT_TYPE,
+                6 => Token::BLOCK_START_TYPE,
+                7 => Token::WHITESPACE_TYPE,
+                8 => Token::BLOCK_NAME_TYPE,
+                9 => Token::WHITESPACE_TYPE,
+                10 => Token::BLOCK_END_TYPE,
+                11 => Token::VAR_START_TYPE,
+                12 => Token::WHITESPACE_TYPE,
+                13 => Token::NAME_TYPE,
+                14 => Token::WHITESPACE_TYPE,
+                15 => Token::VAR_END_TYPE,
+                16 => Token::EOL_TYPE,
+                17 => Token::BLOCK_START_TYPE,
+                18 => Token::WHITESPACE_TYPE,
+                19 => Token::BLOCK_NAME_TYPE,
+                20 => Token::WHITESPACE_TYPE,
+                21 => Token::BLOCK_END_TYPE,
+                22 => Token::VERBATIM_TEXT_TYPE,
+                23 => Token::BLOCK_START_TYPE,
+                24 => Token::WHITESPACE_TYPE,
+                25 => Token::BLOCK_NAME_TYPE,
+                26 => Token::WHITESPACE_TYPE,
+                27 => Token::BLOCK_END_TYPE,
+                28 => Token::EOL_TYPE,
+                29 => Token::VAR_START_TYPE,
+                30 => Token::WHITESPACE_TYPE,
+                31 => Token::NAME_TYPE,
+                32 => Token::WHITESPACE_TYPE,
+                33 => Token::VAR_END_TYPE,
+                34 => Token::EOL_TYPE,
+                35 => Token::EOF_TYPE,
+            ],
+        ];
+    }
+
+    public function testTokenizeAfterUnclosedVerbatim(): void
+    {
+        $tokenizer = new Tokenizer(new StubbedEnvironment());
+
+        try {
+            $tokenizer->tokenize(new Source('{% verbatim %}', 'path'));
+            static::fail('An unclosed verbatim should not be tokenized.');
+        } catch (CannotTokenizeException) {
+        }
+
+        $result = $tokenizer->tokenize(new Source('{{ a }}', 'path'));
+        static::assertSame(Token::VAR_START_TYPE, $result->get(0)->getType());
     }
 
     /**
@@ -1243,5 +1298,6 @@ final class TokenizerTest extends TestCase
         yield [__DIR__.'/Fixtures/invalid3.twig', 'Unclosed "(" at line 1.'];
         yield [__DIR__.'/Fixtures/invalid4.twig', 'Unexpected character ")" at line 1.'];
         yield [__DIR__.'/Fixtures/invalid5.twig', 'Unclosed comment at line 1.'];
+        yield [__DIR__.'/Fixtures/invalid6.twig', 'Unclosed verbatim at line 1.'];
     }
 }

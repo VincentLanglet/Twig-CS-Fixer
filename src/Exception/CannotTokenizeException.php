@@ -21,6 +21,11 @@ final class CannotTokenizeException extends \RuntimeException
         return new self(\sprintf('Unclosed comment at line %s.', $line));
     }
 
+    public static function unclosedVerbatim(int $line): self
+    {
+        return new self(\sprintf('Unclosed verbatim at line %s.', $line));
+    }
+
     public static function unexpectedCharacter(string $character, int $line): self
     {
         return new self(\sprintf('Unexpected character "%s" at line %s.', $character, $line));
