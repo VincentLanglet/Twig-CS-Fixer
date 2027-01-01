@@ -81,6 +81,7 @@ final class Fixer implements FixerInterface
     public function fixFile(string $content, Ruleset $ruleset): string
     {
         $this->loops = 0;
+        $this->oldTokenValues = [];
         do {
             $this->inConflict = false;
 

@@ -132,7 +132,9 @@ final class Tokenizer implements TokenizerInterface
 
         $oldCursor = $this->cursor;
         $oldCurrentExpressionStarter = $this->currentExpressionStarter;
-        $oldBracketAndTernary = $this->bracketsAndTernary;
+        // Only the count is compared, since copying the brackets at each step is quadratic with nesting.
+        // Without moving the cursor, the brackets can only be popped.
+        $oldBracketAndTernaryCount = \count($this->bracketsAndTernary);
 
         while ($this->cursor < $this->end) {
             switch ($this->getState()) {
@@ -175,7 +177,7 @@ final class Tokenizer implements TokenizerInterface
             if (
                 $oldCursor === $this->cursor
                 && $oldCurrentExpressionStarter === $this->currentExpressionStarter
-                && $oldBracketAndTernary === $this->bracketsAndTernary
+                && $oldBracketAndTernaryCount === \count($this->bracketsAndTernary)
             ) {
                 // @codeCoverageIgnoreStart
                 throw new \LogicException('Infinite loop');
@@ -184,7 +186,7 @@ final class Tokenizer implements TokenizerInterface
 
             $oldCursor = $this->cursor;
             $oldCurrentExpressionStarter = $this->currentExpressionStarter;
-            $oldBracketAndTernary = $this->bracketsAndTernary;
+            $oldBracketAndTernaryCount = \count($this->bracketsAndTernary);
         }
 
         if (self::STATE_DATA !== $this->getState()) {

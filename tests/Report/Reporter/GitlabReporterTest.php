@@ -208,6 +208,7 @@ final class GitlabReporterTest extends TestCase
         );
         $report->addViolation($violation);
         $report->addViolation(clone $violation);
+        $report->addViolation(clone $violation);
 
         $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, true);
         $textFormatter->display($output, $report, null, false);
@@ -230,6 +231,18 @@ final class GitlabReporterTest extends TestCase
                 'description' => 'Notice',
                 'check_name' => 'Rule',
                 'fingerprint' => '78e2796ff61fcc3899328eb71937ab07',
+                'severity' => 'info',
+                'location' => [
+                    'path' => $file,
+                    'lines' => [
+                        'begin' => 1,
+                    ],
+                ],
+            ],
+            [
+                'description' => 'Notice',
+                'check_name' => 'Rule',
+                'fingerprint' => 'f0fdb661911c65bd6cbdf42fd82a8ee9',
                 'severity' => 'info',
                 'location' => [
                     'path' => $file,
