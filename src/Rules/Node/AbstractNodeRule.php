@@ -6,6 +6,7 @@ namespace TwigCsFixer\Rules\Node;
 
 use Twig\Environment;
 use Twig\Node\Node;
+use TwigCsFixer\Report\IgnoredViolations;
 use TwigCsFixer\Report\Report;
 use TwigCsFixer\Report\Violation;
 use TwigCsFixer\Rules\RuleTrait;
@@ -15,7 +16,7 @@ abstract class AbstractNodeRule implements NodeRuleInterface
 {
     use RuleTrait;
 
-    final public function setReport(Report $report, array $ignoredViolations = []): void
+    final public function setReport(Report $report, IgnoredViolations $ignoredViolations = new IgnoredViolations()): void
     {
         $this->report = $report;
         $this->ignoredViolations = $ignoredViolations;

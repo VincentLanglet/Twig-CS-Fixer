@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Rules;
 
+use TwigCsFixer\Report\IgnoredViolations;
 use TwigCsFixer\Report\Report;
 use TwigCsFixer\Runner\FixerInterface;
 use TwigCsFixer\Token\Token;
@@ -15,7 +16,7 @@ abstract class AbstractFixableRule extends AbstractRule implements FixableRuleIn
 
     final protected function init(
         ?Report $report,
-        array $ignoredViolations = [],
+        IgnoredViolations $ignoredViolations = new IgnoredViolations(),
         ?FixerInterface $fixer = null,
     ): void {
         parent::init($report, $ignoredViolations);

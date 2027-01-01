@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TwigCsFixer\Token;
 
 use TwigCsFixer\Report\IgnoredViolationId;
+use TwigCsFixer\Report\IgnoredViolations;
 
 final class Tokens
 {
@@ -26,7 +27,12 @@ final class Tokens
     /**
      * @var list<IgnoredViolationId>
      */
-    private array $ignoredViolations = [];
+    private array $ignoredViolationIds = [];
+
+    /**
+     * Built once when the tokens become read-only.
+     */
+    private ?IgnoredViolations $ignoredViolations = null;
 
     private bool $readOnly = false;
 
@@ -43,6 +49,7 @@ final class Tokens
     public function setReadOnly(): self
     {
         $this->readOnly = true;
+        $this->ignoredViolations = $this->buildIgnoredViolations();
 
         return $this;
     }
@@ -132,16 +139,21 @@ final class Tokens
             throw new \LogicException('Cannot add ignored violation because the tokens are in read-only mode.');
         }
 
-        $this->ignoredViolations[] = $violationId;
+        $this->ignoredViolationIds[] = $violationId;
 
         return $this;
     }
 
-    /**
-     * @return list<IgnoredViolationId>
-     */
-    public function getIgnoredViolations(): array
+    public function getIgnoredViolations(): IgnoredViolations
     {
-        return $this->ignoredViolations;
+        return $this->ignoredViolations ?? $this->buildIgnoredViolations();
+    }
+
+    private function buildIgnoredViolations(): IgnoredViolations
+    {
+        return new IgnoredViolations(
+            $this->ignoredViolationIds,
+            ($this->tokens[$this->tokenCount - 1] ?? null)?->getLine(),
+        );
     }
 }

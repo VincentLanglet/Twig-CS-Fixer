@@ -10,6 +10,7 @@ use Twig\Source;
 use TwigCsFixer\Environment\StubbedEnvironment;
 use TwigCsFixer\Exception\CannotTokenizeException;
 use TwigCsFixer\Report\IgnoredViolationId;
+use TwigCsFixer\Report\IgnoredViolations;
 use TwigCsFixer\Test\TestHelper;
 use TwigCsFixer\Tests\Token\Tokenizer\Fixtures\CustomTwigExtension;
 use TwigCsFixer\Token\Token;
@@ -36,7 +37,7 @@ final class TokenizerTest extends TestCase
             ],
             $result->toArray()
         );
-        static::assertEquals([], $result->getIgnoredViolations());
+        static::assertEquals(new IgnoredViolations(), $result->getIgnoredViolations());
         static::assertTrue($result->isReadOnly());
     }
 
@@ -59,7 +60,7 @@ final class TokenizerTest extends TestCase
             ],
             $result->toArray()
         );
-        static::assertEquals([], $result->getIgnoredViolations());
+        static::assertEquals(new IgnoredViolations(), $result->getIgnoredViolations());
         static::assertTrue($result->isReadOnly());
     }
 
@@ -175,7 +176,7 @@ final class TokenizerTest extends TestCase
         $result = $tokenizer->tokenize($source);
 
         static::assertEquals(
-            [
+            new IgnoredViolations([
                 new IgnoredViolationId('Foo', 'Bar'),
                 new IgnoredViolationId('Foo', 'BarInsensitive'),
                 new IgnoredViolationId('Foo', 'Bar', 3, endLine: 3),
@@ -183,7 +184,7 @@ final class TokenizerTest extends TestCase
                 new IgnoredViolationId('Bar', 'Foo', 5, endLine: 5),
                 new IgnoredViolationId(startLine: 6, endLine: 6),
                 new IgnoredViolationId(startLine: 9, endLine: 9),
-            ],
+            ]),
             $result->getIgnoredViolations(),
         );
         static::assertTrue($result->isReadOnly());

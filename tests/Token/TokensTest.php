@@ -6,6 +6,7 @@ namespace TwigCsFixer\Tests\Token;
 
 use PHPUnit\Framework\TestCase;
 use TwigCsFixer\Report\IgnoredViolationId;
+use TwigCsFixer\Report\ViolationId;
 use TwigCsFixer\Token\Token;
 use TwigCsFixer\Token\Tokens;
 
@@ -50,6 +51,25 @@ final class TokensTest extends TestCase
         $this->expectException(\LogicException::class);
 
         $tokens->addIgnoredViolation(new IgnoredViolationId());
+    }
+
+    public function testGetIgnoredViolations(): void
+    {
+        $tokens = new Tokens([
+            new Token(Token::TEXT_TYPE, 1, 1, 'file.twig'),
+            new Token(Token::EOF_TYPE, 3, 1, 'file.twig'),
+        ]);
+        static::assertFalse($tokens->getIgnoredViolations()->match(ViolationId::fromString('Rule:2')));
+
+        $tokens->addIgnoredViolation(new IgnoredViolationId(startLine: 2));
+        static::assertTrue($tokens->getIgnoredViolations()->match(ViolationId::fromString('Rule:2')));
+
+        $tokens->setReadOnly();
+        $ignoredViolations = $tokens->getIgnoredViolations();
+        static::assertSame($ignoredViolations, $tokens->getIgnoredViolations());
+        static::assertTrue($ignoredViolations->match(ViolationId::fromString('Rule:3')));
+        // The last line is used for the ignored violations without an end line.
+        static::assertFalse($ignoredViolations->match(ViolationId::fromString('Rule:4')));
     }
 
     public function testInvalidGet(): void

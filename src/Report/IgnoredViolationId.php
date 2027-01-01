@@ -35,6 +35,16 @@ final class IgnoredViolationId
         );
     }
 
+    public function getStartLine(): ?int
+    {
+        return $this->startLine;
+    }
+
+    public function getEndLine(): ?int
+    {
+        return $this->endLine;
+    }
+
     public function match(ViolationId $violationId): bool
     {
         return $this->matchIdentifier($this->ruleIdentifier, $violationId->getRuleIdentifier())
