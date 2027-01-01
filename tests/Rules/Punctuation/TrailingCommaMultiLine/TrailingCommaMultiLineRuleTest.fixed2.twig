@@ -56,3 +56,13 @@
     vars,
     'b'
 ) %}{% endembed %}
+
+{{ foo[
+    'bar'
+] }}
+{{ foo.bar()[
+    1:2
+] }}
+{% set foo = [
+    1
+] %}

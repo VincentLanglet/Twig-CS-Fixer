@@ -29,18 +29,24 @@ final class TrailingCommaMultiLineRule extends AbstractFixableRule implements Co
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if ($token->isMatching(Token::PUNCTUATION_TYPE, ')')) {
+        if ($token->isMatching(Token::PUNCTUATION_TYPE, [')', ']'])) {
             $related = $token->getRelatedToken();
             Assert::notNull($related, 'A closer is always related to an opener.');
 
             $relatedIndex = $tokens->getIndex($related);
             $relatedPrevious = $tokens->findPrevious(Token::EMPTY_TOKENS, $relatedIndex - 1, exclude: true);
             Assert::notFalse($relatedPrevious, 'An opener cannot be the first token.');
+            $relatedPreviousToken = $tokens->get($relatedPrevious);
 
-            if (!$tokens->get($relatedPrevious)->isMatching([Token::FUNCTION_NAME_TYPE, Token::FILTER_NAME_TYPE])) {
+            if (')' === $token->getValue()) {
+                if (!$relatedPreviousToken->isMatching([Token::FUNCTION_NAME_TYPE, Token::FILTER_NAME_TYPE])) {
+                    return;
+                }
+            } elseif (!$this->isFollowedByArray($relatedPreviousToken)) {
+                // This is a subscript, e.g. `foo['bar']` or `foo[1:2]`, which does not allow a trailing comma.
                 return;
             }
-        } elseif (!$token->isMatching(Token::PUNCTUATION_TYPE, ['}', ']'])) {
+        } elseif (!$token->isMatching(Token::PUNCTUATION_TYPE, '}')) {
             return;
         }
 
@@ -81,5 +87,23 @@ final class TrailingCommaMultiLineRule extends AbstractFixableRule implements Co
         } else {
             $fixer->replaceToken($previous, '');
         }
+    }
+
+    /**
+     * Whether a `[` following this token opens an array rather than a subscript.
+     * A name is considered as a variable, even if it could be a tag keyword like `with`.
+     */
+    private function isFollowedByArray(Token $token): bool
+    {
+        return $token->isMatching([
+            Token::OPERATOR_TYPE,
+            Token::VAR_START_TYPE,
+            Token::BLOCK_NAME_TYPE,
+            Token::TERNARY_OPERATOR_TYPE,
+            Token::UNARY_OPERATOR_TYPE,
+            Token::INTERPOLATION_START_TYPE,
+            Token::NAMED_ARGUMENT_SEPARATOR_TYPE,
+        ])
+        || $token->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
     }
 }

@@ -28,6 +28,7 @@ final class TrailingCommaMultiLineRuleTest extends AbstractRuleTestCase
             'TrailingCommaMultiLine.Error:18:8' => 'Multi-line arrays, objects and parameters lists should have trailing comma.',
             'TrailingCommaMultiLine.Error:26:6' => 'Multi-line arrays, objects and parameters lists should have trailing comma.',
             'TrailingCommaMultiLine.Error:57:8' => 'Multi-line arrays, objects and parameters lists should have trailing comma.',
+            'TrailingCommaMultiLine.Error:67:6' => 'Multi-line arrays, objects and parameters lists should have trailing comma.',
         ]);
     }
 
