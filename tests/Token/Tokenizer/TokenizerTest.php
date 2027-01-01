@@ -63,6 +63,34 @@ final class TokenizerTest extends TestCase
         static::assertTrue($result->isReadOnly());
     }
 
+    public function testTokenizeFormFeedAndVerticalTab(): void
+    {
+        $env = new StubbedEnvironment();
+        $tokenizer = new Tokenizer($env);
+        $source = new Source("a\fb{{ x\v}}\n{#\va#}", 'path');
+
+        $result = $tokenizer->tokenize($source);
+        static::assertEquals(
+            [
+                new Token(Token::TEXT_TYPE, 1, 1, 'path', 'a'),
+                new Token(Token::WHITESPACE_TYPE, 1, 2, 'path', "\f"),
+                new Token(Token::TEXT_TYPE, 1, 3, 'path', 'b'),
+                new Token(Token::VAR_START_TYPE, 1, 4, 'path', '{{'),
+                new Token(Token::WHITESPACE_TYPE, 1, 6, 'path', ' '),
+                new Token(Token::NAME_TYPE, 1, 7, 'path', 'x'),
+                new Token(Token::WHITESPACE_TYPE, 1, 8, 'path', "\v"),
+                new Token(Token::VAR_END_TYPE, 1, 9, 'path', '}}'),
+                new Token(Token::EOL_TYPE, 1, 11, 'path', "\n"),
+                new Token(Token::COMMENT_START_TYPE, 2, 1, 'path', '{#'),
+                new Token(Token::COMMENT_WHITESPACE_TYPE, 2, 3, 'path', "\v"),
+                new Token(Token::COMMENT_TEXT_TYPE, 2, 4, 'path', 'a'),
+                new Token(Token::COMMENT_END_TYPE, 2, 5, 'path', '#}'),
+                new Token(Token::EOF_TYPE, 2, 7, 'path'),
+            ],
+            $result->toArray()
+        );
+    }
+
     /**
      * @dataProvider tokenizeTrailingIndentationDataProvider
      */
@@ -96,6 +124,7 @@ final class TokenizerTest extends TestCase
     {
         yield 'spaces at the end of the file' => ['a  ', Token::WHITESPACE_TYPE];
         yield 'tabs at the end of the file' => ["a\t\t", Token::TAB_TYPE];
+        yield 'form feed and vertical tab at the end of the file' => ["a\f\v", Token::WHITESPACE_TYPE];
     }
 
     public function testTokenizeWithCustomOperators(): void

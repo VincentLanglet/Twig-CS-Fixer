@@ -50,6 +50,12 @@ final class Tokenizer implements TokenizerInterface
     private const PUNCTUATIONS = ['(', ')', '[', ']', '{', '}', ':', ','];
 
     /**
+     * Whitespaces lexed as WHITESPACE_TYPE, since tabs and end of lines have their own token types.
+     * It includes `\f` and `\v` which are also whitespaces for Twig.
+     */
+    private const WHITESPACES = " \f\v";
+
+    /**
      * @var non-empty-string
      */
     private readonly string $operatorRegex;
@@ -357,7 +363,7 @@ final class Tokenizer implements TokenizerInterface
 
         if (1 === preg_match('/\t/', $currentCode)) {
             $this->lexTab();
-        } elseif (' ' === $currentCode) {
+        } elseif (str_contains(self::WHITESPACES, $currentCode)) {
             $this->lexWhitespace();
         } elseif (1 === preg_match("/^\r\n?|^\n/", $currentCode.$nextToken, $match)) {
             $this->lexEOL($match[0]);
@@ -508,16 +514,19 @@ final class Tokenizer implements TokenizerInterface
 
         if (1 === preg_match('/\t/', $currentCode)) {
             $this->lexTab();
-        } elseif (' ' === $currentCode) {
+        } elseif (str_contains(self::WHITESPACES, $currentCode)) {
             $this->lexWhitespace();
         } elseif (1 === preg_match("/^\r\n?|^\n/", $currentCode.$nextToken, $match)) {
             $this->lexEOL($match[0]);
-        } elseif (1 === preg_match('/\S+/', $this->code, $match, 0, $this->cursor)) {
-            $value = $match[0];
-            // Stop if cursor reaches the next expression starter.
-            if ($limit > $this->cursor) {
-                $value = substr($value, 0, $limit - $this->cursor);
-            }
+        } else {
+            $length = strcspn(
+                $this->code,
+                " \t\r\n\f\v", // Any whitespace
+                $this->cursor,
+                // Stop if cursor reaches the next expression starter.
+                $limit > $this->cursor ? $limit - $this->cursor : null,
+            );
+            $value = substr($this->code, $this->cursor, $length);
 
             if (self::STATE_COMMENT === $this->getState()) {
                 $this->pushToken(Token::COMMENT_TEXT_TYPE, $value);
@@ -532,10 +541,6 @@ final class Tokenizer implements TokenizerInterface
             } else {
                 $this->pushToken(Token::TEXT_TYPE, $value);
             }
-        } else {
-            // @codeCoverageIgnoreStart
-            throw new \LogicException(\sprintf('Unhandled character "%s" in lexData.', $currentCode));
-            // @codeCoverageIgnoreEnd
         }
     }
 
@@ -624,12 +629,11 @@ final class Tokenizer implements TokenizerInterface
 
     private function lexWhitespace(): void
     {
-        $whitespace = '';
-        $cursor = $this->cursor;
-        while (' ' === ($this->code[$cursor] ?? '')) {
-            $whitespace .= $this->code[$cursor];
-            ++$cursor;
-        }
+        $whitespace = substr(
+            $this->code,
+            $this->cursor,
+            strspn($this->code, self::WHITESPACES, $this->cursor),
+        );
 
         if (self::STATE_COMMENT === $this->getState()) {
             $this->pushToken(Token::COMMENT_WHITESPACE_TYPE, $whitespace);
