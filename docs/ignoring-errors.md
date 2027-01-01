@@ -45,6 +45,30 @@ For instance:
 {# twig-cs-fixer-disable-next-line A::42 #} => Disable the rule A for the next line but only for the token 42
 ```
 
+### A range of lines
+
+You can disable errors between two comments, both lines being included:
+```twig
+{# twig-cs-fixer-disable-start A.B #}
+...
+{# twig-cs-fixer-disable-end A.B #}
+```
+
+NB:
+- Only the rule and error identifiers (`A` or `A.B`) are supported, the line and position parts are ignored.
+- A `twig-cs-fixer-disable-end` comment closes the ranges opened for the same identifiers (case-insensitive),
+  or every range when no identifier is given.
+- A `twig-cs-fixer-disable-start` comment without end applies until the end of the file.
+- A range opened for every rule is only closed by a `twig-cs-fixer-disable-end` comment without identifier.
+
+For instance:
+```twig
+{# twig-cs-fixer-disable-start #} => Disable every rule until a disable-end comment without identifier
+{# twig-cs-fixer-disable-start A B #} => Disable the rules A and B
+{# twig-cs-fixer-disable-end A #} => Enable the rule A again, the rule B is still disabled
+{# twig-cs-fixer-disable-end #} => Enable every rule again
+```
+
 ### Multiple errors
 
 You can also disable multiple errors with a single comment, by separating them
@@ -52,4 +76,5 @@ with a space or a comma:
 ```twig
 {# twig-cs-fixer-disable A B C #} => Disable A and B and C for the whole file
 {# twig-cs-fixer-disable-line A.B,C.D #} => Disable A.B and C.D for the current line
+{# twig-cs-fixer-disable-start A B #} => Disable A and B until the end comment
 ```

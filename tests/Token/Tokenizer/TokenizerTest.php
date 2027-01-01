@@ -183,6 +183,8 @@ final class TokenizerTest extends TestCase
                 new IgnoredViolationId('Bar', 'Foo', 5, endLine: 5),
                 new IgnoredViolationId(startLine: 6, endLine: 6),
                 new IgnoredViolationId(startLine: 9, endLine: 9),
+                new IgnoredViolationId('Foo', 'Bar', 10, endLine: 11),
+                new IgnoredViolationId(startLine: 12),
             ],
             $result->getIgnoredViolations(),
         );

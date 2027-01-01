@@ -19,20 +19,40 @@ final class IgnoredViolationId
     public static function fromString(string $string, ?int $line = null): self
     {
         $exploded = explode(':', $string);
-        $name = $exploded[0];
-        $explodedName = '' !== $name ? explode('.', $name) : null;
+        [$ruleIdentifier, $messageIdentifier] = self::parseName($exploded[0]);
 
         $line ??= isset($exploded[1]) && '' !== $exploded[1] ? (int) $exploded[1] : null;
         $linePosition = isset($exploded[2]) && '' !== $exploded[2] ? (int) $exploded[2] : null;
 
         return new self(
-            $explodedName[0] ?? null,
-            $explodedName[1] ?? null,
+            $ruleIdentifier,
+            $messageIdentifier,
             $line,
             $linePosition,
             $line,
             $linePosition
         );
+    }
+
+    /**
+     * Only the rule and message identifiers of the string are used, the line and the position being meaningless
+     * for a range of lines.
+     */
+    public static function fromStringForRange(string $string, int $startLine, ?int $endLine): self
+    {
+        [$ruleIdentifier, $messageIdentifier] = self::parseName(explode(':', $string)[0]);
+
+        return new self($ruleIdentifier, $messageIdentifier, $startLine, null, $endLine);
+    }
+
+    /**
+     * @return array{string|null, string|null}
+     */
+    private static function parseName(string $name): array
+    {
+        $explodedName = '' !== $name ? explode('.', $name) : null;
+
+        return [$explodedName[0] ?? null, $explodedName[1] ?? null];
     }
 
     public function match(ViolationId $violationId): bool

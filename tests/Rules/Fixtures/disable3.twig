@@ -1,0 +1,23 @@
+{# twig-cs-fixer-disable-start Fake.Error #} This comment disable from this line.
+This line is disabled.
+{# twig-cs-fixer-disable-end #} This comment disable until this line.
+ERROR ON THIS LINE
+{# twig-cs-fixer-disable-start Foo.Error #} This comment disable another rule. => ERROR ON THIS LINE
+{# twig-cs-fixer-disable-end #} => ERROR ON THIS LINE
+{# twig-cs-fixer-disable-start Fake.Error Foo.Error #} This comment disable two rules.
+{# twig-cs-fixer-disable-end Foo.Error #} This comment only closes the other rule.
+This line is still disabled.
+{# twig-cs-fixer-disable-end fake.error #} This comment closes the rule, case-insensitively.
+ERROR ON THIS LINE
+{# twig-cs-fixer-disable-start Fake.Error #}
+{# twig-cs-fixer-disable-start Foo.Error #}
+{# twig-cs-fixer-disable-end Fake.Error #} This comment closes the first comment, not the last one.
+ERROR ON THIS LINE
+{# twig-cs-fixer-disable-end Foo.Error #} => ERROR ON THIS LINE
+{# twig-cs-fixer-disable-start #} This comment disable every rule.
+{# twig-cs-fixer-disable-end Fake.Error #} This comment does not close the previous comment.
+This line is still disabled.
+{# twig-cs-fixer-disable-end #} This comment closes every rule.
+{# twig-cs-fixer-disable-end #} This comment has nothing to close. => ERROR ON THIS LINE
+{# twig-cs-fixer-disable-start Fake.Error:22:1 #} The line and the position are ignored.
+This comment disable until the end of the file.

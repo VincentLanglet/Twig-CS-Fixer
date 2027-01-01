@@ -11,6 +11,23 @@ use TwigCsFixer\Report\ViolationId;
 
 final class IgnoredViolationIdTest extends TestCase
 {
+    public function testFromStringForRange(): void
+    {
+        static::assertEquals(
+            new IgnoredViolationId(startLine: 2, endLine: 5),
+            IgnoredViolationId::fromStringForRange('', 2, 5),
+        );
+        static::assertEquals(
+            new IgnoredViolationId('short', 'id', 2),
+            IgnoredViolationId::fromStringForRange('short.id', 2, null),
+        );
+        // The line and the position are ignored.
+        static::assertEquals(
+            new IgnoredViolationId('short', startLine: 2, endLine: 5),
+            IgnoredViolationId::fromStringForRange('short:12:3', 2, 5),
+        );
+    }
+
     /**
      * @dataProvider matchDataProvider
      */

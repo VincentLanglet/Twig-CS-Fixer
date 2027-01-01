@@ -86,6 +86,13 @@ final class Tokenizer implements TokenizerInterface
     private bool $isInfixPosition = false;
 
     /**
+     * The ignored violation and the start line of the ranges opened by a `twig-cs-fixer-disable-start` comment.
+     *
+     * @var list<array{string, int}>
+     */
+    private array $openedIgnoredViolations = [];
+
+    /**
      * @var list<array{fullMatch: string, position: int, match: string}>
      */
     private array $expressionStarters = [];
@@ -182,6 +189,13 @@ final class Tokenizer implements TokenizerInterface
             throw CannotTokenizeException::unknownError();
         }
 
+        // A `twig-cs-fixer-disable-start` comment without end applies until the end of the file.
+        foreach ($this->openedIgnoredViolations as [$ignoredViolation, $startLine]) {
+            $this->tokens->addIgnoredViolation(
+                IgnoredViolationId::fromStringForRange($ignoredViolation, $startLine, null)
+            );
+        }
+
         $this->pushToken(Token::EOF_TYPE);
 
         $this->tokens->setReadOnly();
@@ -198,6 +212,7 @@ final class Tokenizer implements TokenizerInterface
         $this->tokens = new Tokens();
         $this->lastNonEmptyToken = null;
         $this->isInfixPosition = false;
+        $this->openedIgnoredViolations = [];
         $this->state = [];
         $this->bracketsAndTernary = [];
 
@@ -984,7 +999,7 @@ final class Tokenizer implements TokenizerInterface
     private function extractIgnoredViolations(string $comment): void
     {
         $comment = trim($comment);
-        if (1 === preg_match('/^twig-cs-fixer-disable(|-line|-next-line)(?:$|\s+([\s\w,.:]*))/i', $comment, $match)) {
+        if (1 === preg_match('/^twig-cs-fixer-disable(|-line|-next-line|-start|-end)(?:$|\s+([\s\w,.:]*))/i', $comment, $match)) {
             $this->setStateParam('ignoredViolations', preg_replace('/\s+/', ',', $match[2] ?? '') ?? '');
             $this->setStateParam('ignoredType', trim($match[1], '-'));
         } else {
@@ -1003,24 +1018,77 @@ final class Tokenizer implements TokenizerInterface
             return;
         }
 
-        $line = match ($this->getStateParam('ignoredType')) {
+        $type = $this->getStateParam('ignoredType');
+        if ('start' === $type) {
+            foreach ($this->explodeIgnoredViolations($ignoredViolations) as $ignoredViolation) {
+                $this->openedIgnoredViolations[] = [$ignoredViolation, $this->line];
+            }
+
+            return;
+        }
+        if ('end' === $type) {
+            $this->closeIgnoredViolations($ignoredViolations);
+
+            return;
+        }
+
+        $line = match ($type) {
             'line' => $this->line,
             'next-line' => $this->line + 1,
             default => null,
         };
 
-        if ('' === $ignoredViolations) {
-            $this->tokens->addIgnoredViolation(IgnoredViolationId::fromString($ignoredViolations, $line));
-
-            return;
-        }
-
-        $ignoredViolationsExploded = explode(',', $ignoredViolations);
-        foreach ($ignoredViolationsExploded as $ignoredViolation) {
-            if ('' === $ignoredViolation) {
-                continue;
-            }
+        foreach ($this->explodeIgnoredViolations($ignoredViolations) as $ignoredViolation) {
             $this->tokens->addIgnoredViolation(IgnoredViolationId::fromString($ignoredViolation, $line));
         }
+    }
+
+    /**
+     * Close the ranges opened for the given rules, or every range if no rule is given.
+     */
+    private function closeIgnoredViolations(string $ignoredViolations): void
+    {
+        $names = '' === $ignoredViolations
+            ? null
+            : array_map($this->getIgnoredViolationName(...), $this->explodeIgnoredViolations($ignoredViolations));
+
+        $stillOpened = [];
+        foreach ($this->openedIgnoredViolations as [$ignoredViolation, $startLine]) {
+            if (null !== $names && !\in_array($this->getIgnoredViolationName($ignoredViolation), $names, true)) {
+                $stillOpened[] = [$ignoredViolation, $startLine];
+
+                continue;
+            }
+
+            $this->tokens->addIgnoredViolation(
+                IgnoredViolationId::fromStringForRange($ignoredViolation, $startLine, $this->line)
+            );
+        }
+
+        $this->openedIgnoredViolations = $stillOpened;
+    }
+
+    /**
+     * The `A.B` part of an ignored violation `A.B:C:D`, case-insensitive.
+     */
+    private function getIgnoredViolationName(string $ignoredViolation): string
+    {
+        return strtolower(explode(':', $ignoredViolation)[0]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function explodeIgnoredViolations(string $ignoredViolations): array
+    {
+        // An empty string ignores every violation.
+        if ('' === $ignoredViolations) {
+            return [''];
+        }
+
+        return array_values(array_filter(
+            explode(',', $ignoredViolations),
+            static fn (string $ignoredViolation): bool => '' !== $ignoredViolation,
+        ));
     }
 }

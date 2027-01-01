@@ -158,5 +158,9 @@ final class RuleTest extends TestCase
             __DIR__.'/Fixtures/disable2.twig',
             [3, 6, 9, 11, 12, 14],
         ];
+        yield [
+            __DIR__.'/Fixtures/disable3.twig',
+            [4, 5, 6, 11, 15, 16, 21],
+        ];
     }
 }
