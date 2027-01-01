@@ -1366,6 +1366,38 @@ final class TokenizerTest extends TestCase
         ];
     }
 
+    public function testTokenizeEndTags(): void
+    {
+        $tokenizer = new Tokenizer(new StubbedEnvironment());
+        $tokens = $tokenizer->tokenize(new Source(
+            '{% block a %}{% block b \'b\' %}{% set c = 1 %}{% set d %}{% endset %}{% block e %}{% endblock %}{% endblock %}{% endmacro %}',
+            'path',
+        ));
+
+        $relatedTokens = [];
+        foreach ($tokens->toArray() as $index => $token) {
+            if ($token->isMatching(Token::BLOCK_NAME_TYPE)) {
+                $relatedToken = $token->getRelatedToken();
+                $relatedTokens[$index] = null !== $relatedToken ? $tokens->getIndex($relatedToken) : null;
+            }
+        }
+
+        static::assertSame(
+            [
+                2 => 53, // block a
+                9 => null, // block b 'b'
+                18 => null, // set c = 1
+                29 => 36, // set d
+                36 => 29, // endset
+                41 => 48, // block e
+                48 => 41, // endblock
+                53 => 2, // endblock
+                58 => null, // endmacro
+            ],
+            $relatedTokens,
+        );
+    }
+
     public function testTokenizeAfterUnclosedVerbatim(): void
     {
         $tokenizer = new Tokenizer(new StubbedEnvironment());

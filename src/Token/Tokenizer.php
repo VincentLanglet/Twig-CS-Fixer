@@ -108,6 +108,13 @@ final class Tokenizer implements TokenizerInterface
      */
     private array $bracketsAndTernary = [];
 
+    /**
+     * The opening tags which are not closed yet, by block name, e.g. `block` for `{% block name %}`.
+     *
+     * @var array<string, list<Token>>
+     */
+    private array $openingTags = [];
+
     private bool $isVerbatim = false;
 
     private string $code = '';
@@ -211,6 +218,7 @@ final class Tokenizer implements TokenizerInterface
         $this->isInfixPosition = false;
         $this->state = [];
         $this->bracketsAndTernary = [];
+        $this->openingTags = [];
         $this->isVerbatim = false;
 
         $this->code = $source->getCode();
@@ -415,9 +423,16 @@ final class Tokenizer implements TokenizerInterface
             && [] === $this->getBrackets()
         ) {
             $this->bracketsAndTernary = []; // To reset ternary
+
+            // A short tag has no end tag, e.g. `{% block name 'value' %}` or `{% set name = 'value' %}`.
+            $blockName = $this->getStateParam('blockName');
+            if (\in_array($blockName, ['block', 'set'], true) && !$this->hasOnlyName()) {
+                array_pop($this->openingTags[$blockName]);
+            }
+
             $this->pushToken(Token::BLOCK_END_TYPE, $match[0]);
 
-            $this->isVerbatim = 'verbatim' === $this->getStateParam('blockName');
+            $this->isVerbatim = 'verbatim' === $blockName;
             $this->popState();
 
             if ($this->isVerbatim) {
@@ -426,6 +441,23 @@ final class Tokenizer implements TokenizerInterface
         } else {
             $this->lexExpression();
         }
+    }
+
+    /**
+     * Whether the current tag only has a name after the block name, e.g. `{% block name %}`.
+     */
+    private function hasOnlyName(): bool
+    {
+        $lastNonEmptyToken = $this->lastNonEmptyToken;
+        Assert::notNull($lastNonEmptyToken, 'A block name is a non empty token.');
+        if (!$lastNonEmptyToken->isMatching(Token::NAME_TYPE)) {
+            return false;
+        }
+
+        $index = $this->tokens->findPrevious(Token::EMPTY_TOKENS, $this->tokens->getIndex($lastNonEmptyToken) - 1, exclude: true);
+        Assert::notFalse($index, 'A name cannot be the first non empty token.');
+
+        return $this->tokens->get($index)->isMatching(Token::BLOCK_NAME_TYPE);
     }
 
     /**
@@ -830,7 +862,17 @@ final class Tokenizer implements TokenizerInterface
     private function lexName(string $name): void
     {
         if (self::STATE_BLOCK === $this->getState() && !$this->hasStateParam('blockName')) {
-            $this->pushToken(Token::BLOCK_NAME_TYPE, $name);
+            // An end tag is related to its opening tag, e.g. `{% endblock %}` to `{% block name %}`.
+            $openingName = substr($name, 3);
+            $openingTag = str_starts_with($name, 'end') && [] !== ($this->openingTags[$openingName] ?? [])
+                ? array_pop($this->openingTags[$openingName])
+                : null;
+
+            $token = $this->pushToken(Token::BLOCK_NAME_TYPE, $name, $openingTag);
+            if (null === $openingTag) {
+                $this->openingTags[$name][] = $token;
+            }
+
             $this->setStateParam('blockName', $name);
             if (\in_array($name, ['set', 'for'], true)) {
                 // The assigned names follow, e.g. `a, b` in `{% set a, b = 1, 2 %}`

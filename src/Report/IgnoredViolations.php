@@ -18,9 +18,9 @@ final class IgnoredViolations
 
     /**
      * Ignored violations for the whole file, or without an end line when the last line is unknown,
-     * which can match any line.
+     * which can match any line, indexed by lowercase rule identifier ('' for any rule).
      *
-     * @var list<IgnoredViolationId>
+     * @var array<string, list<IgnoredViolationId>>
      */
     private array $otherIgnoredViolations = [];
 
@@ -39,7 +39,7 @@ final class IgnoredViolations
             }
 
             if (null === $endLine) {
-                $this->otherIgnoredViolations[] = $ignoredViolation;
+                $this->otherIgnoredViolations[strtolower($ignoredViolation->getRuleIdentifier() ?? '')][] = $ignoredViolation;
 
                 continue;
             }
@@ -61,9 +61,13 @@ final class IgnoredViolations
             }
         }
 
-        foreach ($this->otherIgnoredViolations as $ignoredViolation) {
-            if ($ignoredViolation->match($violationId)) {
-                return true;
+        // An ignored violation can only match its own rule unless it has no rule.
+        $ruleIdentifiers = array_unique(['', strtolower($violationId->getRuleIdentifier() ?? '')]);
+        foreach ($ruleIdentifiers as $ruleIdentifier) {
+            foreach ($this->otherIgnoredViolations[$ruleIdentifier] ?? [] as $ignoredViolation) {
+                if ($ignoredViolation->match($violationId)) {
+                    return true;
+                }
             }
         }
 
