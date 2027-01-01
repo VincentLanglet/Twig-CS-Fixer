@@ -71,7 +71,12 @@ final class Tokenizer implements TokenizerInterface
 
     private Tokens $tokens;
 
-    private ?Token $lastNonEmptyToken = null;
+    /**
+     * The last two non-empty tokens, the most recent first.
+     *
+     * @var array{Token|null, Token|null}
+     */
+    private array $lastNonEmptyTokens = [null, null];
 
     /**
      * @var list<array{fullMatch: string, position: int, match: string}>
@@ -184,7 +189,7 @@ final class Tokenizer implements TokenizerInterface
         $this->line = 1;
         $this->currentExpressionStarter = 0;
         $this->tokens = new Tokens();
-        $this->lastNonEmptyToken = null;
+        $this->lastNonEmptyTokens = [null, null];
         $this->state = [];
         $this->bracketsAndTernary = [];
 
@@ -320,7 +325,7 @@ final class Tokenizer implements TokenizerInterface
         $relatedToken?->setRelatedToken($token);
 
         if (!\in_array($type, Token::EMPTY_TOKENS, true)) {
-            $this->lastNonEmptyToken = $token;
+            $this->lastNonEmptyTokens = [$token, $this->lastNonEmptyTokens[0]];
         }
         $this->tokens->add($token);
 
@@ -683,23 +688,10 @@ final class Tokenizer implements TokenizerInterface
 
             $this->pushToken(Token::OPERATOR_TYPE, $operator);
         } else {
-            $previousToken = $this->lastNonEmptyToken;
+            $previousToken = $this->lastNonEmptyTokens[0];
             Assert::notNull($previousToken, 'An operator cannot be the first non empty token.');
 
-            $isUnary = $previousToken->isMatching([
-                // {{ 1 * -2 }}
-                Token::OPERATOR_TYPE,
-                // {{ -2 }}
-                Token::VAR_START_TYPE,
-                // {% if -2 ... %}
-                Token::BLOCK_NAME_TYPE,
-                // {{ foo ? -1 : -2 }}
-                Token::TERNARY_OPERATOR_TYPE,
-                // {{ string[:-1] }}
-                Token::UNARY_OPERATOR_TYPE,
-            ])
-            // {{ 1 + (-2) }}
-            || $previousToken->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
+            $isUnary = $this->expectsOperand($previousToken);
 
             // A word-based token that is not a known unary operator is a name used as a variable
             // e.g. `{% for row in matches %}` where `matches` is the iterable, not the operator
@@ -714,6 +706,28 @@ final class Tokenizer implements TokenizerInterface
                 $operator,
             );
         }
+    }
+
+    private function expectsOperand(Token $previousToken): bool
+    {
+        return $previousToken->isMatching([
+            // {{ 1 * -2 }}
+            Token::OPERATOR_TYPE,
+            // {{ -2 }}
+            Token::VAR_START_TYPE,
+            // {% if -2 ... %}
+            Token::BLOCK_NAME_TYPE,
+            // {{ foo ? -1 : -2 }}
+            Token::TERNARY_OPERATOR_TYPE,
+            // {{ string[:-1] }}
+            Token::UNARY_OPERATOR_TYPE,
+            // {{ "#{-1}" }}
+            Token::INTERPOLATION_START_TYPE,
+            // {{ foo(bar: -1) }}
+            Token::NAMED_ARGUMENT_SEPARATOR_TYPE,
+        ])
+        // {{ 1 + (-2) }}
+        || $previousToken->isMatching(Token::PUNCTUATION_TYPE, ['(', '[', '{', ':', ',']);
     }
 
     private function lexTernary(string $operator): void
@@ -737,7 +751,7 @@ final class Tokenizer implements TokenizerInterface
             $this->pushToken(Token::BLOCK_NAME_TYPE, $name);
             $this->setStateParam('blockName', $name);
         } else {
-            $lastNonEmptyToken = $this->lastNonEmptyToken;
+            $lastNonEmptyToken = $this->lastNonEmptyTokens[0];
             Assert::notNull($lastNonEmptyToken, 'A name cannot be the first non empty token.');
 
             if ($lastNonEmptyToken->isMatching(Token::BLOCK_NAME_TYPE, 'macro')) {
@@ -808,14 +822,15 @@ final class Tokenizer implements TokenizerInterface
         }
 
         if ('(' === $currentCode) {
-            if (
-                null !== $this->lastNonEmptyToken
-                && Token::NAME_TYPE === $this->lastNonEmptyToken->getType()
-            ) {
-                $this->lastNonEmptyToken->setType(Token::FUNCTION_NAME_TYPE);
-            }
+            [$callee, $beforeCallee] = $this->lastNonEmptyTokens;
+            if (null !== $callee && Token::NAME_TYPE === $callee->getType()) {
+                Assert::notNull($beforeCallee, 'A name cannot be the first non empty token.');
 
-            $callee = $this->lastNonEmptyToken;
+                // A name following a complete expression is a tag keyword, e.g. `{% include 'a' with (vars) %}`
+                if ($this->expectsOperand($beforeCallee)) {
+                    $callee->setType(Token::FUNCTION_NAME_TYPE);
+                }
+            }
 
             $token = $this->pushToken(Token::PUNCTUATION_TYPE, $currentCode);
             if (null !== $callee && $callee->isMatching([
