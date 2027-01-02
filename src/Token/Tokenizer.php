@@ -333,7 +333,7 @@ final class Tokenizer implements TokenizerInterface
         );
         $relatedToken?->setRelatedToken($token);
 
-        if (!\in_array($type, Token::EMPTY_TOKENS, true)) {
+        if (!isset(Token::EMPTY_TOKENS[$type])) {
             $this->isInfixPosition = $this->isInfixPositionAfter($token);
             $this->lastNonEmptyToken = $token;
         }
@@ -341,14 +341,16 @@ final class Tokenizer implements TokenizerInterface
 
         $this->cursor += \strlen($value);
 
+        if (false === strpbrk($value, "\r\n")) {
+            // Most tokens are on a single line.
+            return $token;
+        }
+
         $splitByLine = preg_split("/\r\n?|\n/", $value);
         if (false !== $splitByLine) {
             $count = \count($splitByLine);
             $this->line += $count - 1;
-
-            if ($count > 1) {
-                $this->lastEOL = $this->cursor - \strlen($splitByLine[$count - 1]);
-            }
+            $this->lastEOL = $this->cursor - \strlen($splitByLine[$count - 1]);
         }
 
         return $token;
@@ -783,7 +785,7 @@ final class Tokenizer implements TokenizerInterface
     private function isInfixPositionAfter(Token $token): bool
     {
         if ($token->isMatching(Token::NAME_TYPE)) {
-            // A name in infix position is a tag keyword, e.g. `with` in `{% include 'a' with vars %}`
+            // A name in the infix position is a tag keyword, e.g. `with` in `{% include 'a' with vars %}`
             return !$this->isInfixPosition;
         }
 
