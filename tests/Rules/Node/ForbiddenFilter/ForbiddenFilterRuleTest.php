@@ -26,4 +26,14 @@ final class ForbiddenFilterRuleTest extends AbstractRuleTestCase
             'ForbiddenFilter.Error:5' => 'Filter "trans" is not allowed.',
         ]);
     }
+
+    public function testRuleWithImplicitFilters(): void
+    {
+        $this->checkRule(new ForbiddenFilterRule(['escape', 'default']), [
+            'ForbiddenFilter.Error:2' => 'Filter "escape" is not allowed.',
+            'ForbiddenFilter.Error:5' => 'Filter "escape" is not allowed.',
+            'ForbiddenFilter.Error:7' => 'Filter "default" is not allowed.',
+            'ForbiddenFilter.Error:8' => 'Filter "default" is not allowed.',
+        ], __DIR__.'/ForbiddenFilterRuleTest.escape.twig');
+    }
 }

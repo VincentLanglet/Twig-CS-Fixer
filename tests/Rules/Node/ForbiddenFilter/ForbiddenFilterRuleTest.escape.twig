@@ -1,0 +1,8 @@
+{{ foo }}
+{{ foo|escape }}
+{{ foo|upper }}
+{% autoescape false %}
+    {{ foo|escape('js') }}
+{% endautoescape %}
+{{ foo|default('bar') }}
+{{ foo.bar|default }}

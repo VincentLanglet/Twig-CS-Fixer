@@ -23,4 +23,6 @@
 
     {{ constant() }}
     {{ notConstant('ThisDoesNotExist::class') }}
+    {% if constant('ThisDoesNotExist::SomeKey') is defined %}{% endif %}
+    {{ constant('ThisDoesNotExist::SomeKey') is defined ? 'yes' }}
 {% endblock %}

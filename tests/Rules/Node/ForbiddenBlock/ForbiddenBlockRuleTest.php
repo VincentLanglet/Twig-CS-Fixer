@@ -25,4 +25,14 @@ final class ForbiddenBlockRuleTest extends AbstractRuleTestCase
             'ForbiddenBlock.Error:7' => 'Block "trans" is not allowed.',
         ]);
     }
+
+    public function testRuleInChildTemplate(): void
+    {
+        $this->checkRule(new ForbiddenBlockRule(['block', 'extends', 'embed']), [
+            'ForbiddenBlock.Error:1' => 'Block "extends" is not allowed.',
+            'ForbiddenBlock.Error:3' => 'Block "block" is not allowed.',
+            'ForbiddenBlock.Error:4' => 'Block "embed" is not allowed.',
+            'ForbiddenBlock.Error:5' => 'Block "block" is not allowed.',
+        ], __DIR__.'/ForbiddenBlockRuleTest.extends.twig');
+    }
 }

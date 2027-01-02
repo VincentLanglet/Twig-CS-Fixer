@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    {% embed 'embed.html.twig' %}
+        {% block inner %}{% endblock %}
+    {% endembed %}
+{% endblock %}
