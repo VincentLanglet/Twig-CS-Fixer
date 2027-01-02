@@ -38,6 +38,11 @@ final class VariableNameRule extends AbstractRule implements ConfigurableRuleInt
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::BLOCK_NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

@@ -13,13 +13,14 @@ use TwigCsFixer\Token\Tokens;
  */
 final class TrailingSpaceRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): array
+    {
+        return Token::EOL_TOKENS;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::EOL_TOKENS)) {
-            return;
-        }
-
         if (
             !$tokens->has($tokenIndex - 1)
             || !$tokens->get($tokenIndex - 1)->isMatching(Token::INDENT_TOKENS)

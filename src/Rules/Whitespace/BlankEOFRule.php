@@ -13,13 +13,14 @@ use TwigCsFixer\Token\Tokens;
  */
 final class BlankEOFRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::EOF_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::EOF_TYPE)) {
-            return;
-        }
-
         $previous = $tokens->findPrevious(Token::EOL_TYPE, $tokenIndex - 1, exclude: true);
         if (false === $previous) {
             // If all previous tokens are EOL_TYPE, we have to count one more

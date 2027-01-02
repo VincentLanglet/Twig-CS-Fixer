@@ -15,6 +15,11 @@ use Webmozart\Assert\Assert;
  */
 final class CompactTernaryRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::TERNARY_OPERATOR_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

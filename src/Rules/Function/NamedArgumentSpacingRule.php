@@ -13,14 +13,14 @@ use TwigCsFixer\Token\Tokens;
  */
 final class NamedArgumentSpacingRule extends AbstractSpacingRule
 {
-    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
+    protected function getProcessedTokenTypes(): string
     {
-        $token = $tokens->get($tokenIndex);
-        if ($token->isMatching(Token::NAMED_ARGUMENT_SEPARATOR_TYPE)) {
-            return 0;
-        }
+        return Token::NAMED_ARGUMENT_SEPARATOR_TYPE;
+    }
 
-        return null;
+    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): int
+    {
+        return 0;
     }
 
     protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int

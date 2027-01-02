@@ -128,6 +128,16 @@ final class ReportTest extends TestCase
         $report->getRealPath('another_file.twig');
     }
 
+    public function testGetRealPath(): void
+    {
+        $existingFile = __DIR__.'/../Report/ReportTest.php';
+        $report = new Report([new \SplFileInfo($existingFile), new \SplFileInfo('file.twig')]);
+
+        static::assertSame(__FILE__, $report->getRealPath($existingFile));
+        // The path is kept when the file does not exist.
+        static::assertSame('file.twig', $report->getRealPath('file.twig'));
+    }
+
     public function testAddFixedFile(): void
     {
         $report = new Report([new \SplFileInfo('file.twig')]);

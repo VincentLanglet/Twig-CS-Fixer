@@ -13,13 +13,14 @@ use TwigCsFixer\Token\Tokens;
  */
 final class EmptyLinesRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::EOL_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::EOL_TYPE)) {
-            return;
-        }
-
         if ($tokens->get($tokenIndex + 1)->isMatching(Token::EOL_TYPE)) {
             // Rely on the next token check instead to avoid duplicate errors
             return;

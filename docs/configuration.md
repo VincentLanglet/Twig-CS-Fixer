@@ -84,7 +84,11 @@ return $config;
 ## Cache
 
 By default, cache is enabled and stored in `.twig-cs-fixer.cache`. Further runs are therefore much
-faster. Cache is invalidated when a different PHP version, twig-cs-fixer version or ruleset is used.
+faster. Cache is invalidated when a different PHP version, twig-cs-fixer version, ruleset or twig
+extension is used.
+
+Files are compared using a hash of their content rather than their modification time, so a change
+is never missed, even if every file still needs to be read.
 
 If you want a custom cache location you can configure it in your config file:
 

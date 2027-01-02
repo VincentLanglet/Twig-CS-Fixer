@@ -26,6 +26,11 @@ final class TrailingCommaMultiLineRule extends AbstractFixableRule implements Co
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::PUNCTUATION_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

@@ -114,6 +114,11 @@ final class FileCacheManager implements CacheManagerInterface
         // @codeCoverageIgnoreEnd
     }
 
+    /**
+     * The content is hashed rather than relying on the modification time and the size of the file.
+     * They would avoid reading the file, but can miss a change (e.g. with tools preserving the modification time)
+     * and hide errors: correctness is preferred over performance.
+     */
     private function calcHash(string $content): string
     {
         return md5($content);

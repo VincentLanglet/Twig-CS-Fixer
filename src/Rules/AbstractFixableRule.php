@@ -27,7 +27,17 @@ abstract class AbstractFixableRule extends AbstractRule implements FixableRuleIn
     {
         $this->init(null, $tokens->getIgnoredViolations(), $fixer);
 
-        foreach (array_keys($tokens->toArray()) as $index) {
+        $types = $this->getProcessedTokenTypes();
+        if (null === $types) {
+            $count = \count($tokens->toArray());
+            for ($index = 0; $index < $count; ++$index) {
+                $this->process($index, $tokens);
+            }
+
+            return;
+        }
+
+        foreach ($tokens->findAll($types) as $index) {
             $this->process($index, $tokens);
         }
     }

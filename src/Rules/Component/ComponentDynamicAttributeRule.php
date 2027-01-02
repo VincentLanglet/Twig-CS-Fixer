@@ -20,13 +20,14 @@ final class ComponentDynamicAttributeRule extends AbstractFixableRule
 {
     private const NAME_PATTERN = '[a-zA-Z0-9_:@.-]+';
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::TEXT_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::TEXT_TYPE)) {
-            return;
-        }
-
         $offset = 0;
         while (1 === preg_match('/<twig:('.self::NAME_PATTERN.')/', $token->getValue(), $component, \PREG_OFFSET_CAPTURE, $offset)) {
             $end = $this->processTag(

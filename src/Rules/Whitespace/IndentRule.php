@@ -28,6 +28,15 @@ final class IndentRule extends AbstractFixableRule implements ConfigurableRuleIn
         ];
     }
 
+    protected function getProcessedTokenTypes(): array
+    {
+        if ($this->useTab) {
+            return Token::WHITESPACE_TOKENS;
+        }
+
+        return Token::TAB_TOKENS;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         if ($this->useTab) {
@@ -40,10 +49,6 @@ final class IndentRule extends AbstractFixableRule implements ConfigurableRuleIn
     private function tabToSpace(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::TAB_TOKENS)) {
-            return;
-        }
-
         $fixer = $this->addFixableError('A file must not be indented with tabs.', $token);
         if (null === $fixer) {
             return;
@@ -59,10 +64,6 @@ final class IndentRule extends AbstractFixableRule implements ConfigurableRuleIn
     {
         $token = $tokens->get($tokenIndex);
         if (1 !== $token->getLinePosition()) {
-            return;
-        }
-
-        if (!$token->isMatching(Token::WHITESPACE_TOKENS)) {
             return;
         }
 

@@ -25,13 +25,14 @@ final class SingleQuoteRule extends AbstractFixableRule implements ConfigurableR
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::STRING_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::STRING_TYPE)) {
-            return;
-        }
-
         $content = $token->getValue();
         if (
             !str_starts_with($content, '"')
