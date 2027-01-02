@@ -49,6 +49,11 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
         ];
     }
 
+    protected function getProcessedTokenTypes(): array
+    {
+        return [...self::START_TYPES, ...self::END_TYPES];
+    }
+
     protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);

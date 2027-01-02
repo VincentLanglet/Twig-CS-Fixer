@@ -34,13 +34,14 @@ final class MacroArgumentNameRule extends AbstractRule implements ConfigurableRu
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::MACRO_VAR_NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::MACRO_VAR_NAME_TYPE)) {
-            return;
-        }
-
         $name = $token->getValue();
         $expected = match ($this->case) {
             self::SNAKE_CASE => StringUtil::toSnakeCase($name),

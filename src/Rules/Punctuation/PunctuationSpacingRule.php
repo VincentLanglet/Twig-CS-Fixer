@@ -50,6 +50,11 @@ final class PunctuationSpacingRule extends AbstractSpacingRule implements Config
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::PUNCTUATION_TYPE;
+    }
+
     protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
@@ -68,10 +73,6 @@ final class PunctuationSpacingRule extends AbstractSpacingRule implements Config
     protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::PUNCTUATION_TYPE)) {
-            return null;
-        }
-
         $nextIndex = $tokens->findNext(Token::WHITESPACE_TOKENS, $tokenIndex + 1, exclude: true);
         Assert::notFalse($nextIndex, 'A PUNCTUATION_TYPE cannot be the last non-empty token');
 

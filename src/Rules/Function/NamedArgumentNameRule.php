@@ -35,13 +35,14 @@ final class NamedArgumentNameRule extends AbstractRule implements ConfigurableRu
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::NAMED_ARGUMENT_SEPARATOR_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::NAMED_ARGUMENT_SEPARATOR_TYPE)) {
-            return;
-        }
-
         $nameTokenIndex = $tokens->findPrevious(Token::NAME_TYPE, $tokenIndex);
         Assert::notFalse($nameTokenIndex, 'A NAMED_ARGUMENT_SEPARATOR_TYPE always follow a name');
 

@@ -18,8 +18,17 @@ abstract class AbstractRule implements RuleInterface
     {
         $this->init($report, $tokens->getIgnoredViolations());
 
-        $count = \count($tokens->toArray());
-        for ($index = 0; $index < $count; ++$index) {
+        $types = $this->getProcessedTokenTypes();
+        if (null === $types) {
+            $count = \count($tokens->toArray());
+            for ($index = 0; $index < $count; ++$index) {
+                $this->process($index, $tokens);
+            }
+
+            return;
+        }
+
+        foreach ($tokens->findAll($types) as $index) {
             $this->process($index, $tokens);
         }
     }
@@ -28,6 +37,16 @@ abstract class AbstractRule implements RuleInterface
     {
         $this->report = $report;
         $this->ignoredViolations = $ignoredViolations;
+    }
+
+    /**
+     * The types of the tokens to process, to avoid calling process() for every token.
+     *
+     * @return string|string[]|null null to process every token
+     */
+    protected function getProcessedTokenTypes(): string|array|null
+    {
+        return null;
     }
 
     abstract protected function process(int $tokenIndex, Tokens $tokens): void;

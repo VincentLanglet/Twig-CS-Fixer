@@ -14,6 +14,11 @@ use TwigCsFixer\Token\Tokens;
  */
 final class NamedArgumentSeparatorRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::NAMED_ARGUMENT_SEPARATOR_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         if (!StubbedEnvironment::satisfiesTwigVersion(3, 12)) {
@@ -23,10 +28,6 @@ final class NamedArgumentSeparatorRule extends AbstractFixableRule
         }
 
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::NAMED_ARGUMENT_SEPARATOR_TYPE)) {
-            return;
-        }
-
         if (':' === $token->getValue()) {
             return;
         }

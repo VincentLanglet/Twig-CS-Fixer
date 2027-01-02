@@ -13,23 +13,18 @@ use TwigCsFixer\Token\Tokens;
  */
 final class TernaryOperatorSpacingRule extends AbstractSpacingRule
 {
-    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
+    protected function getProcessedTokenTypes(): string
     {
-        $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::TERNARY_OPERATOR_TYPE)) {
-            return null;
-        }
+        return Token::TERNARY_OPERATOR_TYPE;
+    }
 
+    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): int
+    {
         return 1;
     }
 
-    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
+    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): int
     {
-        $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::TERNARY_OPERATOR_TYPE)) {
-            return null;
-        }
-
         return 1;
     }
 }

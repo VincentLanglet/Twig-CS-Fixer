@@ -22,6 +22,11 @@ class EndBlockNameRule extends AbstractFixableRule implements ConfigurableRuleIn
     {
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::BLOCK_NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         foreach ($this->blocks as $block) {

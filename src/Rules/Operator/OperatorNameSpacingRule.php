@@ -13,13 +13,14 @@ use TwigCsFixer\Token\Tokens;
  */
 final class OperatorNameSpacingRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::OPERATOR_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::OPERATOR_TYPE)) {
-            return;
-        }
-
         $value = $token->getValue();
         // Ignore multi lines operators
         if (1 === preg_match('/\r\n?|\n/', $value)) {

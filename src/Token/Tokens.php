@@ -26,6 +26,11 @@ final class Tokens
     private array $indexes = [];
 
     /**
+     * @var array<string, list<int>>
+     */
+    private array $indexesByType = [];
+
+    /**
      * @var list<IgnoredViolationId>
      */
     private array $ignoredViolationIds = [];
@@ -79,6 +84,7 @@ final class Tokens
 
         $this->tokens[] = $token;
         $this->indexes[spl_object_id($token)] = $this->tokenCount;
+        $this->indexesByType[$token->getType()][] = $this->tokenCount;
         ++$this->tokenCount;
 
         return $this;
@@ -111,6 +117,33 @@ final class Tokens
     public function toArray(): array
     {
         return $this->tokens;
+    }
+
+    /**
+     * @param string|string[] $type
+     *
+     * @return list<int>
+     */
+    public function findAll(string|array $type): array
+    {
+        if (\is_string($type)) {
+            return $this->indexesByType[$type] ?? [];
+        }
+
+        $lists = [];
+        foreach ($type as $value) {
+            if (isset($this->indexesByType[$value])) {
+                $lists[] = $this->indexesByType[$value];
+            }
+        }
+
+        $indexes = array_merge(...$lists);
+        if (\count($lists) > 1) {
+            // Each list is already sorted, so a sort is only needed when several lists are merged.
+            sort($indexes);
+        }
+
+        return $indexes;
     }
 
     /**

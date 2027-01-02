@@ -13,18 +13,19 @@ use TwigCsFixer\Token\Tokens;
  */
 final class UnaryOperatorSpacingRule extends AbstractSpacingRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::UNARY_OPERATOR_TYPE;
+    }
+
     protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
     {
         return null;
     }
 
-    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
+    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::UNARY_OPERATOR_TYPE)) {
-            return null;
-        }
-
         // A unary operator which is a word must be separated from its operand, e.g. `not foo` and not `notfoo`.
         if ($tokens->getGrammar()->isUnaryWordOperator($token->getValue())) {
             return 1;

@@ -14,6 +14,11 @@ use Webmozart\Assert\Assert;
  */
 final class IncludeFunctionRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::BLOCK_NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

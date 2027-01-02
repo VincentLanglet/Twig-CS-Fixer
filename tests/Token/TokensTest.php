@@ -41,6 +41,22 @@ final class TokensTest extends TestCase
         static::assertTrue($tokens->isReadOnly());
     }
 
+    public function testFindAll(): void
+    {
+        $tokens = new Tokens([
+            new Token(Token::TEXT_TYPE, 1, 1, 'file.twig'),
+            new Token(Token::EOL_TYPE, 1, 1, 'file.twig'),
+            new Token(Token::TEXT_TYPE, 1, 1, 'file.twig'),
+            new Token(Token::WHITESPACE_TYPE, 1, 1, 'file.twig'),
+            new Token(Token::EOL_TYPE, 1, 1, 'file.twig'),
+        ]);
+
+        static::assertSame([0, 2], $tokens->findAll(Token::TEXT_TYPE));
+        static::assertSame([], $tokens->findAll(Token::STRING_TYPE));
+        static::assertSame([0, 2], $tokens->findAll([Token::TEXT_TYPE, Token::STRING_TYPE]));
+        static::assertSame([0, 1, 2, 4], $tokens->findAll([Token::TEXT_TYPE, Token::EOL_TYPE, Token::STRING_TYPE]));
+    }
+
     public function testAddToken(): void
     {
         $tokens = new Tokens();

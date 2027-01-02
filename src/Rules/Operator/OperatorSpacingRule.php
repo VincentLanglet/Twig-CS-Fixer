@@ -33,13 +33,14 @@ final class OperatorSpacingRule extends AbstractSpacingRule implements Configura
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::OPERATOR_TYPE;
+    }
+
     protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::OPERATOR_TYPE)) {
-            return null;
-        }
-
         $value = $token->getValue();
         if (\array_key_exists($value, $this->beforeOverride)) {
             $space = $this->beforeOverride[$value];
@@ -70,10 +71,6 @@ final class OperatorSpacingRule extends AbstractSpacingRule implements Configura
     protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::OPERATOR_TYPE)) {
-            return null;
-        }
-
         $value = $token->getValue();
         if (\array_key_exists($value, $this->afterOverride)) {
             $space = $this->afterOverride[$value];

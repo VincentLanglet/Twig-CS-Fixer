@@ -26,6 +26,15 @@ class CompactHashRule extends AbstractFixableRule implements ConfigurableRuleInt
         ];
     }
 
+    protected function getProcessedTokenTypes(): string
+    {
+        if ($this->compact) {
+            return Token::PUNCTUATION_TYPE;
+        }
+
+        return Token::HASH_KEY_NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         if ($this->compact) {
@@ -38,10 +47,6 @@ class CompactHashRule extends AbstractFixableRule implements ConfigurableRuleInt
     private function ensureExplicitHashKey(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching(Token::HASH_KEY_NAME_TYPE)) {
-            return;
-        }
-
         $next = $tokens->findNext(Token::EMPTY_TOKENS, $tokenIndex + 1, exclude: true);
         Assert::notFalse($next, 'A hash key cannot be the last token.');
 

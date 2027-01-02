@@ -218,6 +218,15 @@ or the `TwigCsFixer\Rules\AbstractFixableRule` if the rule can be automatically 
 
 ```php
 final class MyCustomRule extends \TwigCsFixer\Rules\AbstractRule {
+    /**
+     * Optional, the rule is only called for the tokens of these types.
+     * Every token is processed by default, i.e. when null is returned.
+     */
+    protected function getProcessedTokenTypes(): string|array|null
+    {
+        return \TwigCsFixer\Token\Token::NAME_TYPE;
+    }
+
     protected function process(int $tokenIndex, \TwigCsFixer\Token\Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

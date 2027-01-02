@@ -14,6 +14,11 @@ use Webmozart\Assert\Assert;
  */
 final class TrailingCommaSingleLineRule extends AbstractFixableRule
 {
+    protected function getProcessedTokenTypes(): string
+    {
+        return Token::PUNCTUATION_TYPE;
+    }
+
     protected function process(int $tokenIndex, Tokens $tokens): void
     {
         $token = $tokens->get($tokenIndex);

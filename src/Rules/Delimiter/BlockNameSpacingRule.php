@@ -13,23 +13,18 @@ use TwigCsFixer\Token\Tokens;
  */
 final class BlockNameSpacingRule extends AbstractSpacingRule
 {
-    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
+    protected function getProcessedTokenTypes(): string
     {
-        $token = $tokens->get($tokenIndex);
-        if ($token->isMatching(Token::BLOCK_NAME_TYPE)) {
-            return 1;
-        }
-
-        return null;
+        return Token::BLOCK_NAME_TYPE;
     }
 
-    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
+    protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): int
     {
-        $token = $tokens->get($tokenIndex);
-        if ($token->isMatching(Token::BLOCK_NAME_TYPE)) {
-            return 1;
-        }
+        return 1;
+    }
 
-        return null;
+    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): int
+    {
+        return 1;
     }
 }
