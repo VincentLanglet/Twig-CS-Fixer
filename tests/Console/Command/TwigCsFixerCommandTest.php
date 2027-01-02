@@ -183,6 +183,43 @@ final class TwigCsFixerCommandTest extends FileTestCase
         static::assertSame(Command::FAILURE, $commandTester->getStatusCode());
     }
 
+    /**
+     * @param array<string, string> $options
+     * @param non-empty-string      $expectedError
+     *
+     * @dataProvider executeWithInvalidReportOptionDataProvider
+     */
+    #[DataProvider('executeWithInvalidReportOptionDataProvider')]
+    public function testExecuteWithInvalidReportOption(array $options, string $expectedError): void
+    {
+        $filePath = $this->getTmpPath(__DIR__.'/Fixtures/directory/fixable/file.twig');
+        $content = file_get_contents($filePath);
+
+        $command = new TwigCsFixerCommand();
+
+        $commandTester = new CommandTester($command);
+        $commandTester->execute([
+            'paths' => [$filePath],
+            '--fix' => true,
+            '--no-cache' => true,
+            ...$options,
+        ]);
+
+        static::assertStringStartsWith($expectedError, $commandTester->getDisplay());
+        static::assertSame(Command::INVALID, $commandTester->getStatusCode());
+        // The file is not fixed.
+        static::assertStringEqualsFile($filePath, (string) $content);
+    }
+
+    /**
+     * @return iterable<array-key, array{array<string, string>, non-empty-string}>
+     */
+    public static function executeWithInvalidReportOptionDataProvider(): iterable
+    {
+        yield [['--report' => 'unknown'], 'Error: No reporter supports the format "unknown".'];
+        yield [['--level' => 'unknown'], 'Error: Level "unknown" is not supported.'];
+    }
+
     public function testExecuteWithError(): void
     {
         $command = new TwigCsFixerCommand();
