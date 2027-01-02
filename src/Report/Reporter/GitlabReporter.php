@@ -41,7 +41,7 @@ final class GitlabReporter implements ReporterInterface
     ): void {
         $reports = [];
 
-        foreach ($report->getViolations() as $violation) {
+        foreach ($report->getViolations($level) as $violation) {
             $filename = $violation->getFilename();
             $severity = match ($violation->getLevel()) {
                 Violation::LEVEL_WARNING => 'minor',

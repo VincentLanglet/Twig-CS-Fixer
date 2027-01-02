@@ -139,6 +139,37 @@ final class GitlabReporterTest extends TestCase
         yield [
             json_encode([
                 [
+                    'description' => 'Error',
+                    'check_name' => 'Rule',
+                    'fingerprint' => '5b44cfe84bddc0f595bfa90b375b85fb',
+                    'severity' => 'major',
+                    'location' => [
+                        'path' => $path,
+                        'lines' => [
+                            'begin' => 3,
+                        ],
+                    ],
+                ],
+                [
+                    'description' => "Fatal\nwith new line",
+                    'check_name' => 'Rule',
+                    'fingerprint' => '05012bba79588cade3a7c78b288d023c',
+                    'severity' => 'critical',
+                    'location' => [
+                        'path' => $path,
+                        'lines' => [
+                            'begin' => 1,
+                        ],
+                    ],
+                ],
+            ], \JSON_THROW_ON_ERROR),
+            'error',
+            false,
+        ];
+
+        yield [
+            json_encode([
+                [
                     'description' => 'NoticeId:1 -- Notice',
                     'check_name' => 'Rule',
                     'fingerprint' => '3500f606b8f132de65826104a5765c2f',

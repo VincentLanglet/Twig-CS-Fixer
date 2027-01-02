@@ -46,9 +46,11 @@ final class TextReporter implements ReporterInterface
 
         foreach ($report->getFiles() as $file) {
             $fileViolations = $report->getFileViolations($file, $level);
-            if (\count($fileViolations) > 0) {
-                $io->text(\sprintf('<fg=red>KO</fg=red> %s', $file));
+            if ([] === $fileViolations) {
+                continue;
             }
+
+            $io->text(\sprintf('<fg=red>KO</fg=red> %s', $file));
 
             $content = @file_get_contents($file);
             $lines = false !== $content ? preg_split("/\r\n?|\n/", $content) : false;
@@ -86,9 +88,7 @@ final class TextReporter implements ReporterInterface
                 ];
             }
 
-            if (\count($rows) > 0) {
-                $io->table([], $rows);
-            }
+            $io->table([], $rows);
         }
 
         $summaryString = \sprintf(

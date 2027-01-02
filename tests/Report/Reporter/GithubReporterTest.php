@@ -72,6 +72,27 @@ final class GithubReporterTest extends TestCase
         static::assertSame($expected, rtrim($text));
     }
 
+    public function testDisplayEscapesSpecialCharacters(): void
+    {
+        $file = 'a,b::c.twig';
+        $report = new Report([new \SplFileInfo($file)]);
+        $report->addViolation(new Violation(
+            Violation::LEVEL_WARNING,
+            "100% bad,\r\nsecond %0A line",
+            $file,
+            'Rule',
+            new ViolationId('WarningId', null, 1, 1)
+        ));
+
+        $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, true);
+        (new GithubReporter())->display($output, $report, null, false);
+
+        static::assertSame(
+            '::warning file=a%2Cb%3A%3Ac.twig,line=1,col=1::100%25 bad,%0D%0Asecond %250A line',
+            rtrim($output->fetch())
+        );
+    }
+
     /**
      * @return iterable<array-key, array{string, string|null, bool}>
      */

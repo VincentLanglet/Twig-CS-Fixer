@@ -36,7 +36,7 @@ final class GithubReporter implements ReporterInterface
                 default => '::error',
             };
 
-            $text .= ' file='.$violation->getFilename();
+            $text .= ' file='.$this->escapeProperty($violation->getFilename());
 
             $line = (string) $violation->getLine();
             if ('' !== $line) {
@@ -47,11 +47,25 @@ final class GithubReporter implements ReporterInterface
                 $text .= ',col='.$linePosition;
             }
 
-            // newlines need to be encoded
-            // see https://github.com/actions/starter-workflows/issues/68#issuecomment-581479448
-            $text .= '::'.str_replace("\n", '%0A', $violation->getDebugMessage($debug));
+            $text .= '::'.$this->escapeData($violation->getDebugMessage($debug));
 
             $output->writeln($text);
         }
+    }
+
+    /**
+     * @see https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts
+     */
+    private function escapeData(string $data): string
+    {
+        return strtr($data, ['%' => '%25', "\r" => '%0D', "\n" => '%0A']);
+    }
+
+    /**
+     * @see https://github.com/actions/toolkit/blob/main/packages/core/src/command.ts
+     */
+    private function escapeProperty(string $property): string
+    {
+        return strtr($property, ['%' => '%25', "\r" => '%0D', "\n" => '%0A', ':' => '%3A', ',' => '%2C']);
     }
 }

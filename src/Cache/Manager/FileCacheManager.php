@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Cache\Manager;
 
+use Symfony\Component\Filesystem\Exception\InvalidArgumentException;
+use Symfony\Component\Filesystem\Path;
 use TwigCsFixer\Cache\Cache;
 use TwigCsFixer\Cache\FileHandler\CacheFileHandlerInterface;
 use TwigCsFixer\Cache\Signature;
@@ -26,7 +28,7 @@ final class FileCacheManager implements CacheManagerInterface
         private readonly CacheFileHandlerInterface $handler,
         private readonly Signature $signature,
     ) {
-        $this->cacheDirectory = \dirname($handler->getFile());
+        $this->cacheDirectory = Path::canonicalize(FileHelper::getAbsolutePath(\dirname($handler->getFile())));
 
         $this->readCache();
     }
@@ -61,14 +63,14 @@ final class FileCacheManager implements CacheManagerInterface
 
     public function needFixing(string $file, string $fileContent): bool
     {
-        $file = FileHelper::getRelativePath($file, $this->cacheDirectory);
+        $file = $this->getCacheKey($file);
 
         return !$this->cache->has($file) || $this->cache->get($file) !== $this->calcHash($fileContent);
     }
 
     public function setFile(string $file, string $fileContent): void
     {
-        $file = FileHelper::getRelativePath($file, $this->cacheDirectory);
+        $file = $this->getCacheKey($file);
 
         $hash = $this->calcHash($fileContent);
 
@@ -92,6 +94,24 @@ final class FileCacheManager implements CacheManagerInterface
     private function writeCache(): void
     {
         $this->handler->write($this->cache);
+    }
+
+    /**
+     * The same file must have the same key, however, its path is written, e.g. `./templates/a.twig`.
+     * The key is relative to the cache file, with `/` separators, so the cache can be shared between computers.
+     */
+    private function getCacheKey(string $file): string
+    {
+        $path = Path::canonicalize(FileHelper::getAbsolutePath($file));
+
+        try {
+            return Path::makeRelative($path, $this->cacheDirectory);
+        } catch (InvalidArgumentException) {
+            // @codeCoverageIgnoreStart
+            // The file and the cache file are on different drives on Windows.
+            return $path;
+            // @codeCoverageIgnoreEnd
+        }
     }
 
     private function calcHash(string $content): string

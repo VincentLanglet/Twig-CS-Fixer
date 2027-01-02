@@ -27,6 +27,36 @@ final class FileCacheManagerTest extends TestCase
         static::assertFalse($cacheManager->needFixing($file, $content));
     }
 
+    public function testCacheKeyDoesNotDependOnThePathFormat(): void
+    {
+        $signature = new Signature('8.0', '1', []);
+        $cacheFileHandler = static::createStub(CacheFileHandlerInterface::class);
+        $cacheFileHandler->method('read')->willReturn(new Cache($signature));
+
+        $cacheManager = new FileCacheManager($cacheFileHandler, $signature);
+        $cacheManager->setFile('foo.php', 'foo');
+
+        static::assertFalse($cacheManager->needFixing('./foo.php', 'foo'));
+        static::assertFalse($cacheManager->needFixing('bar/../foo.php', 'foo'));
+        static::assertFalse($cacheManager->needFixing(getcwd().'/foo.php', 'foo'));
+        static::assertTrue($cacheManager->needFixing('bar/foo.php', 'foo'));
+    }
+
+    public function testCacheKeyIsRelativeToTheCacheFile(): void
+    {
+        $signature = new Signature('8.0', '1', []);
+        $cache = new Cache($signature);
+        $cacheFileHandler = static::createStub(CacheFileHandlerInterface::class);
+        $cacheFileHandler->method('read')->willReturn($cache);
+        $cacheFileHandler->method('getFile')->willReturn(getcwd().'/var/cache/.twig-cs-fixer.cache');
+
+        $cacheManager = new FileCacheManager($cacheFileHandler, $signature);
+        $cacheManager->setFile('templates/a.twig', 'foo');
+
+        static::assertSame(['../../templates/a.twig'], array_keys($cache->getHashes()));
+        static::assertFalse($cacheManager->needFixing(getcwd().'/templates/a.twig', 'foo'));
+    }
+
     public function testNeedFixingWithCache(): void
     {
         $file = 'foo.php';
