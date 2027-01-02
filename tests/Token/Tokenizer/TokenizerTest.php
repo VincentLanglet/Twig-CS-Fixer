@@ -139,6 +139,7 @@ final class TokenizerTest extends TestCase
         $source = new Source($content, $filePath);
 
         $result = $tokenizer->tokenize($source);
+        static::assertTrue($result->getGrammar()->isUnaryWordOperator('n0t'));
         static::assertEquals(
             [
                 new Token(Token::VAR_START_TYPE, 1, 1, $filePath, '{{'),

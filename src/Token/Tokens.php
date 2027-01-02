@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Token;
 
+use TwigCsFixer\Environment\Grammar;
 use TwigCsFixer\Report\IgnoredViolationId;
 use TwigCsFixer\Report\IgnoredViolations;
 
@@ -36,14 +37,25 @@ final class Tokens
 
     private bool $readOnly = false;
 
+    private readonly Grammar $grammar;
+
     /**
      * @param array<Token> $tokens
      */
-    public function __construct(array $tokens = [])
-    {
+    public function __construct(
+        array $tokens = [],
+        ?Grammar $grammar = null,
+    ) {
+        $this->grammar = $grammar ?? Grammar::default();
+
         foreach ($tokens as $token) {
             $this->add($token);
         }
+    }
+
+    public function getGrammar(): Grammar
+    {
+        return $this->grammar;
     }
 
     public function setReadOnly(): self

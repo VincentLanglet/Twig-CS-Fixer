@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace TwigCsFixer\Tests\Token;
 
 use PHPUnit\Framework\TestCase;
+use TwigCsFixer\Environment\Grammar;
+use TwigCsFixer\Environment\StubbedEnvironment;
 use TwigCsFixer\Report\IgnoredViolationId;
 use TwigCsFixer\Report\ViolationId;
 use TwigCsFixer\Token\Token;
@@ -12,6 +14,14 @@ use TwigCsFixer\Token\Tokens;
 
 final class TokensTest extends TestCase
 {
+    public function testGrammar(): void
+    {
+        static::assertSame(Grammar::default(), (new Tokens())->getGrammar());
+
+        $grammar = new Grammar(new StubbedEnvironment());
+        static::assertSame($grammar, (new Tokens(grammar: $grammar))->getGrammar());
+    }
+
     public function testTokens(): void
     {
         $token1 = new Token(Token::TEXT_TYPE, 1, 1, 'file.twig');

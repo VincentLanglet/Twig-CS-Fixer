@@ -84,6 +84,7 @@ final class OperatorSpacingRuleTest extends AbstractRuleTestCase
             'OperatorSpacing.Before:60:6' => 'Expecting 0 whitespace before "|"; found 1.',
             'OperatorSpacing.After:61:18' => 'Expecting 1 whitespace after "=>"; found 2.',
             'OperatorSpacing.Before:61:18' => 'Expecting 1 whitespace before "=>"; found 2.',
+            'OperatorSpacing.After:68:7' => 'Expecting 1 whitespace after "-"; found 0.',
         ]);
     }
 

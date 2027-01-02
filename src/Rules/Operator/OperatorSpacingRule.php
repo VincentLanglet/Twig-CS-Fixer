@@ -54,6 +54,16 @@ final class OperatorSpacingRule extends AbstractSpacingRule implements Configura
             return null;
         }
 
+        // Adding a space would turn a variable into a unary operator, e.g. `{{ not-1 }}` into `{{ not - 1 }}`.
+        $previous = $tokens->get($tokenIndex - 1);
+        if (
+            0 !== $space
+            && $previous->isMatching(Token::NAME_TYPE)
+            && $tokens->getGrammar()->isUnaryWordOperator($previous->getValue())
+        ) {
+            return null;
+        }
+
         return $space;
     }
 
