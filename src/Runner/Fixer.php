@@ -81,6 +81,7 @@ final class Fixer implements FixerInterface
     public function fixFile(string $content, Ruleset $ruleset): string
     {
         $this->loops = 0;
+        $this->oldTokenValues = [];
         do {
             $this->inConflict = false;
 
@@ -221,7 +222,7 @@ final class Fixer implements FixerInterface
     {
         $this->fixedTokens = [];
 
-        $this->tokens = array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
+        $this->tokens = \array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
 
         $this->eolChar = FileHelper::detectEOL($this->getContent());
     }

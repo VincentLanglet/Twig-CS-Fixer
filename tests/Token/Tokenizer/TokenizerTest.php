@@ -207,14 +207,14 @@ final class TokenizerTest extends TestCase
 
         $tokens = $tokenizer->tokenize($source);
 
-        $tokenValues = array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
+        $tokenValues = \array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
 
         $diff = TestHelper::generateDiff(implode('', $tokenValues), $filePath);
         if ('' !== $diff) {
             static::fail($diff);
         }
 
-        $tokenTypes = array_map(static fn (Token $token): string => $token->getType(), $tokens->toArray());
+        $tokenTypes = \array_map(static fn (Token $token): string => $token->getType(), $tokens->toArray());
         static::assertSame($expectedTokenTypes, $tokenTypes);
         static::assertTrue($tokens->isReadOnly());
     }
@@ -1364,6 +1364,39 @@ final class TokenizerTest extends TestCase
                 18 => Token::EOF_TYPE,
             ],
         ];
+    }
+
+    public function testTokenizeEndTags(): void
+    {
+        $tokenizer = new Tokenizer(new StubbedEnvironment());
+        $tokens = $tokenizer->tokenize(new Source(
+            '{% block a %}{% block b \'b\' %}{% set c = 1 %}{% set d %}{% endset %}{% block e %}{% endblock %}{% endblock %}{% endmacro %}{% block %}',
+            'path',
+        ));
+
+        $relatedTokens = [];
+        foreach ($tokens->toArray() as $index => $token) {
+            if ($token->isMatching(Token::BLOCK_NAME_TYPE)) {
+                $relatedToken = $token->getRelatedToken();
+                $relatedTokens[$index] = null !== $relatedToken ? $tokens->getIndex($relatedToken) : null;
+            }
+        }
+
+        static::assertSame(
+            [
+                2 => 53, // block a
+                9 => null, // block b 'b'
+                18 => null, // set c = 1
+                29 => 36, // set d
+                36 => 29, // endset
+                41 => 48, // block e
+                48 => 41, // endblock
+                53 => 2, // endblock
+                58 => null, // endmacro
+                63 => null, // block without name
+            ],
+            $relatedTokens,
+        );
     }
 
     public function testTokenizeAfterUnclosedVerbatim(): void

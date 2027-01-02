@@ -39,6 +39,10 @@ final class IgnoredViolationsTest extends TestCase
         yield 'whole file' => [[new IgnoredViolationId('Rule')], 'Rule.Error:1:1', true];
         yield 'whole file and violation without line' => [[new IgnoredViolationId('Rule')], 'Rule.Error', true];
         yield 'whole file for another rule' => [[new IgnoredViolationId('Other')], 'Rule.Error:1:1', false];
+        yield 'whole file with another case' => [[new IgnoredViolationId('rule')], 'RULE.Error:1:1', true];
+        yield 'whole file for any rule' => [[new IgnoredViolationId()], 'Rule.Error:1:1', true];
+        yield 'whole file for any rule and violation without rule' => [[new IgnoredViolationId()], ':1:1', true];
+        yield 'whole file and violation without rule' => [[new IgnoredViolationId('Rule')], ':1:1', false];
 
         yield 'single line' => [[IgnoredViolationId::fromString('Rule', 2)], 'Rule.Error:2:1', true];
         yield 'single line and other line' => [[IgnoredViolationId::fromString('Rule', 2)], 'Rule.Error:3:1', false];

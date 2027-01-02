@@ -18,8 +18,12 @@ final class GitlabReporter implements ReporterInterface
 {
     public const NAME = 'gitlab';
 
-    /** @var array<string> */
-    private array $hashes = [];
+    /**
+     * The last hash generated for each violation content.
+     *
+     * @var array<string, string>
+     */
+    private array $lastHashes = [];
 
     public function getName(): string
     {
@@ -81,15 +85,9 @@ final class GitlabReporter implements ReporterInterface
         $normalizedPath = FileHelper::normalizePath($relativePath, '/');
         $base = $normalizedPath.$violation->getRuleName().$violation->getMessage();
 
-        $hash = md5($base);
-
-        // Check if the generated hash does not already exist
-        // Keep generating new hashes until we get a unique one
-        while (\in_array($hash, $this->hashes, true)) {
-            $hash = md5($hash);
-        }
-
-        $this->hashes[] = $hash;
+        // Hash the last hash again for the same violation content, to get a unique one.
+        $hash = md5($this->lastHashes[$base] ?? $base);
+        $this->lastHashes[$base] = $hash;
 
         return $hash;
     }

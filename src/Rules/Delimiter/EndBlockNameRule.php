@@ -49,24 +49,13 @@ class EndBlockNameRule extends AbstractFixableRule implements ConfigurableRuleIn
             return;
         }
 
-        $indent = 1;
-        $index = $tokenIndex;
-        while ($indent > 0) {
-            $index = $tokens->findPrevious(Token::BLOCK_NAME_TYPE, $index - 1);
-            if (false === $index) {
-                // The end tag has no opening tag.
-                return;
-            }
-
-            $value = $tokens->get($index)->getValue();
-            if ($value === $endName) {
-                ++$indent;
-            } elseif ($value === $block && !$this->isShortBlock($index, $tokens)) {
-                --$indent;
-            }
+        $openingTag = $token->getRelatedToken();
+        if (null === $openingTag) {
+            // The end tag has no opening tag.
+            return;
         }
 
-        $nameToken = $this->findNameToken($index + 1, $tokens);
+        $nameToken = $this->findNameToken($tokens->getIndex($openingTag) + 1, $tokens);
         if (!$nameToken instanceof Token) {
             return;
         }
@@ -80,23 +69,6 @@ class EndBlockNameRule extends AbstractFixableRule implements ConfigurableRuleIn
             return;
         }
         $fixer->addContent($tokenIndex, ' '.$value);
-    }
-
-    /**
-     * A short block, e.g. `{% block title 'Title' %}`, has no end tag.
-     */
-    private function isShortBlock(int $index, Tokens $tokens): bool
-    {
-        if ('block' !== $tokens->get($index)->getValue()) {
-            return false;
-        }
-
-        $name = $tokens->findNext(Token::EMPTY_TOKENS, $index + 1, exclude: true);
-        Assert::notFalse($name, 'A block name cannot be the last token.');
-        $next = $tokens->findNext(Token::EMPTY_TOKENS, $name + 1, exclude: true);
-        Assert::notFalse($next, 'A block name cannot be the last token.');
-
-        return !$tokens->get($next)->isMatching(Token::BLOCK_END_TYPE);
     }
 
     private function findNameToken(int $index, Tokens $tokens): ?Token

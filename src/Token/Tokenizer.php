@@ -108,6 +108,13 @@ final class Tokenizer implements TokenizerInterface
      */
     private array $bracketsAndTernary = [];
 
+    /**
+     * The opening tags which are not closed yet, by block name, e.g. `block` for `{% block name %}`.
+     *
+     * @var array<string, list<Token>>
+     */
+    private array $openingTags = [];
+
     private bool $isVerbatim = false;
 
     private string $code = '';
@@ -132,7 +139,9 @@ final class Tokenizer implements TokenizerInterface
 
         $oldCursor = $this->cursor;
         $oldCurrentExpressionStarter = $this->currentExpressionStarter;
-        $oldBracketAndTernary = $this->bracketsAndTernary;
+        // Only the count is compared, since copying the brackets at each step is quadratic with nesting.
+        // Without moving the cursor, the brackets can only be popped.
+        $oldBracketAndTernaryCount = \count($this->bracketsAndTernary);
 
         while ($this->cursor < $this->end) {
             switch ($this->getState()) {
@@ -175,7 +184,7 @@ final class Tokenizer implements TokenizerInterface
             if (
                 $oldCursor === $this->cursor
                 && $oldCurrentExpressionStarter === $this->currentExpressionStarter
-                && $oldBracketAndTernary === $this->bracketsAndTernary
+                && $oldBracketAndTernaryCount === \count($this->bracketsAndTernary)
             ) {
                 // @codeCoverageIgnoreStart
                 throw new \LogicException('Infinite loop');
@@ -184,7 +193,7 @@ final class Tokenizer implements TokenizerInterface
 
             $oldCursor = $this->cursor;
             $oldCurrentExpressionStarter = $this->currentExpressionStarter;
-            $oldBracketAndTernary = $this->bracketsAndTernary;
+            $oldBracketAndTernaryCount = \count($this->bracketsAndTernary);
         }
 
         if (self::STATE_DATA !== $this->getState()) {
@@ -209,6 +218,7 @@ final class Tokenizer implements TokenizerInterface
         $this->isInfixPosition = false;
         $this->state = [];
         $this->bracketsAndTernary = [];
+        $this->openingTags = [];
         $this->isVerbatim = false;
 
         $this->code = $source->getCode();
@@ -415,7 +425,22 @@ final class Tokenizer implements TokenizerInterface
             $this->bracketsAndTernary = []; // To reset ternary
             $this->pushToken(Token::BLOCK_END_TYPE, $match[0]);
 
-            $this->isVerbatim = 'verbatim' === $this->getStateParam('blockName');
+            // Only `block` and `set` tags can be used without end tag, when they have more than a name,
+            // e.g. `{% block name 'value' %}` or `{% set name = 'value' %}` but not `{% block name %}`.
+            $blockName = $this->getStateParam('blockName');
+            if (\in_array($blockName, ['block', 'set'], true)) {
+                $openingTag = end($this->openingTags[$blockName]);
+                Assert::notFalse($openingTag, 'A block name which is not an end tag is an opening tag.');
+
+                $name = $this->tokens->findNext(Token::EMPTY_TOKENS, $this->tokens->getIndex($openingTag) + 1, exclude: true);
+                Assert::notFalse($name, 'A block name is followed by the block end.');
+                $next = $this->tokens->findNext(Token::EMPTY_TOKENS, $name + 1, exclude: true);
+                if (false === $next || !$this->tokens->get($next)->isMatching(Token::BLOCK_END_TYPE)) {
+                    array_pop($this->openingTags[$blockName]);
+                }
+            }
+
+            $this->isVerbatim = 'verbatim' === $blockName;
             $this->popState();
 
             if ($this->isVerbatim) {
@@ -828,7 +853,17 @@ final class Tokenizer implements TokenizerInterface
     private function lexName(string $name): void
     {
         if (self::STATE_BLOCK === $this->getState() && !$this->hasStateParam('blockName')) {
-            $this->pushToken(Token::BLOCK_NAME_TYPE, $name);
+            // An end tag is related to its opening tag, e.g. `{% endblock %}` to `{% block name %}`.
+            $openingName = substr($name, 3);
+            $openingTag = str_starts_with($name, 'end') && [] !== ($this->openingTags[$openingName] ?? [])
+                ? array_pop($this->openingTags[$openingName])
+                : null;
+
+            $token = $this->pushToken(Token::BLOCK_NAME_TYPE, $name, $openingTag);
+            if (null === $openingTag) {
+                $this->openingTags[$name][] = $token;
+            }
+
             $this->setStateParam('blockName', $name);
             if (\in_array($name, ['set', 'for'], true)) {
                 // The assigned names follow, e.g. `a, b` in `{% set a, b = 1, 2 %}`
