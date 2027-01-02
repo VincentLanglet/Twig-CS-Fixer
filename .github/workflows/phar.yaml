@@ -22,7 +22,7 @@ jobs:
         name: Build PHAR
         steps:
             - name: Checkout
-              uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Setup PHP
               uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
@@ -36,7 +36,7 @@ jobs:
               run: composer config platform.php 8.1
 
             - name: Install Composer dependencies
-              uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f # 3.2.1
+              uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 3.2.1
 
             - name: Build PHAR
               run: box compile --ansi
@@ -49,7 +49,7 @@ jobs:
 
             - name: Import GPG key
               if: github.event_name == 'release'
-              uses: crazy-max/ghaction-import-gpg@e89d40939c28e39f97cf32126055eeae86ba74ec # v6.3.0
+              uses: crazy-max/ghaction-import-gpg@a5df6135843fedd691afbe38f541d68ee155b7fb # v7.1.0
               with:
                   gpg_private_key: ${{ secrets.GPG_KEY_6371FDC534E47BD979208B6F21A10B2F4F0488C9 }}
                   passphrase: ${{ secrets.GPG_KEY_6371FDC534E47BD979208B6F21A10B2F4F0488C9_PASSPHRASE }}
@@ -66,7 +66,7 @@ jobs:
                       bin/twig-cs-fixer.phar
 
             - name: Upload the PHAR artifact
-              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: twig-cs-fixer-phar
                   path: |
@@ -83,13 +83,13 @@ jobs:
             contents: write
         steps:
             - name: Download PHAR
-              uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: twig-cs-fixer-phar
                   path: .
 
             - name: Upload PHAR to the release
-              uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+              uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   files: |
