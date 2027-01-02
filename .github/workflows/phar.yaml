@@ -36,7 +36,7 @@ jobs:
               run: composer config platform.php 8.1
 
             - name: Install Composer dependencies
-              uses: ramsey/composer-install@26d8a556604053a9612623447203a691f406fbe6 # 3.2.1
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
 
             - name: Build PHAR
               run: box compile --ansi
