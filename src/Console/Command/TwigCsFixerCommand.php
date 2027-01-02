@@ -110,6 +110,9 @@ final class TwigCsFixerCommand extends Command
         try {
             $config = $this->resolveConfig($input, $output);
             $report = $this->runLinter($config, $input, $output);
+
+            // The cache is written when the cache manager is destructed, which can fail.
+            unset($config);
         } catch (\Throwable $exception) {
             $output->writeln(\sprintf('<error>Error: %s</error>', $exception->getMessage()));
 

@@ -286,6 +286,24 @@ final class TwigCsFixerCommandTest extends FileTestCase
         static::assertSame(Command::SUCCESS, $commandTester->getStatusCode());
     }
 
+    public function testExecuteWithUnwritableCacheFile(): void
+    {
+        $cachePath = $this->getTmpPath(__DIR__.'/Fixtures/.twig-cs-fixer.cache');
+        mkdir($cachePath);
+
+        $command = new TwigCsFixerCommand();
+
+        $commandTester = new CommandTester($command);
+        $commandTester->execute([
+            'paths' => [$this->getTmpPath(__DIR__.'/Fixtures')],
+            '--config' => $this->getTmpPath(__DIR__.'/Fixtures/.twig-cs-fixer-with-cache.php'),
+        ]);
+        rmdir($cachePath);
+
+        static::assertStringContainsString('Error: Cannot write cache file', $commandTester->getDisplay());
+        static::assertSame(Command::INVALID, $commandTester->getStatusCode());
+    }
+
     public function testExecuteWithCacheFile(): void
     {
         $command = new TwigCsFixerCommand();
