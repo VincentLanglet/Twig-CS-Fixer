@@ -220,6 +220,28 @@ final class TextReporterTest extends TestCase
         );
     }
 
+    public function testDisplayEscapesTemplateContent(): void
+    {
+        $textFormatter = new TextReporter();
+
+        $file = TestHelper::getOsPath(__DIR__.'/Fixtures/fileWithControlCharacters.twig');
+
+        $report = new Report([new \SplFileInfo($file)]);
+        $violation = new Violation(Violation::LEVEL_ERROR, '<fg=green>Error</>', $file, null, new ViolationId(line: 1));
+        $report->addViolation($violation);
+
+        $output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, true);
+        $textFormatter->display($output, $report, null, false);
+
+        $text = $output->fetch();
+        static::assertStringContainsString("'<href=https://example.com>link</>'", $text);
+        static::assertStringContainsString('<fg=green>Error</>', $text);
+        static::assertStringContainsString("'\\033[2J'", $text);
+        static::assertStringNotContainsString("\e]8;", $text);
+        static::assertStringNotContainsString("\e[32m", $text);
+        static::assertStringNotContainsString("\e[2J", $text);
+    }
+
     /**
      * @dataProvider displayBlockDataProvider
      */

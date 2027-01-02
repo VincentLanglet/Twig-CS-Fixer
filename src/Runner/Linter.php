@@ -78,7 +78,8 @@ final class Linter
                 continue;
             }
 
-            if (null !== $fixer) {
+            // A symbolic link is not fixed, in order not to write outside the linted paths.
+            if (null !== $fixer && !is_link($filePath)) {
                 try {
                     $newContent = $fixer->fixFile($content, $ruleset);
                     // Don't write the file if it is unchanged in order not to invalidate mtime based caches.

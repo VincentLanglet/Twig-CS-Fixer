@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Report\Reporter;
 
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\TableCell;
 use Symfony\Component\Console\Helper\TableSeparator;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -41,7 +42,7 @@ final class TextReporter implements ReporterInterface
             && [] !== $report->getFixedFiles()
         ) {
             $io->text('Changed:');
-            $io->listing($report->getFixedFiles());
+            $io->listing(\array_map($this->escape(...), $report->getFixedFiles()));
         }
 
         foreach ($report->getFiles() as $file) {
@@ -50,7 +51,7 @@ final class TextReporter implements ReporterInterface
                 continue;
             }
 
-            $io->text(\sprintf('<fg=red>KO</fg=red> %s', $file));
+            $io->text(\sprintf('<fg=red>KO</fg=red> %s', $this->escape($file)));
 
             $content = @file_get_contents($file);
             $lines = false !== $content ? preg_split("/\r\n?|\n/", $content) : false;
@@ -68,7 +69,7 @@ final class TextReporter implements ReporterInterface
                         $formattedText[] = \sprintf(
                             self::ERROR_LINE_FORMAT,
                             $no,
-                            wordwrap($code, self::ERROR_LINE_WIDTH, \PHP_EOL)
+                            $this->escape(wordwrap($code, self::ERROR_LINE_WIDTH, \PHP_EOL))
                         );
 
                         if ($no === $violation->getLine()) {
@@ -136,7 +137,17 @@ final class TextReporter implements ReporterInterface
         return \sprintf(
             \sprintf('<fg=red>%s</fg=red>', self::ERROR_LINE_FORMAT),
             self::ERROR_CURSOR_CHAR,
-            wordwrap($message->getDebugMessage($debug), self::ERROR_LINE_WIDTH, \PHP_EOL)
+            $this->escape(wordwrap($message->getDebugMessage($debug), self::ERROR_LINE_WIDTH, \PHP_EOL))
         );
+    }
+
+    /**
+     * The text comes from the templates, so it must be displayed as is,
+     * without being interpreted by the formatter (e.g. `<href=...>`) or the terminal (e.g. `\e[2J`).
+     */
+    private function escape(string $text): string
+    {
+        // Control characters, except tabulations and new lines, are displayed as escape sequences, e.g. `\033`.
+        return OutputFormatter::escape(addcslashes($text, "\0..\10\13..\37\177"));
     }
 }
