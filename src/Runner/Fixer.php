@@ -222,7 +222,7 @@ final class Fixer implements FixerInterface
     {
         $this->fixedTokens = [];
 
-        $this->tokens = array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
+        $this->tokens = \array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
 
         $this->eolChar = FileHelper::detectEOL($this->getContent());
     }

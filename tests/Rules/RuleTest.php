@@ -134,7 +134,7 @@ final class RuleTest extends TestCase
 
         static::assertSame(
             $expectedLines,
-            array_map(
+            \array_map(
                 static fn (Violation $violation) => $violation->getLine(),
                 $messages,
             ),

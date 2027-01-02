@@ -207,14 +207,14 @@ final class TokenizerTest extends TestCase
 
         $tokens = $tokenizer->tokenize($source);
 
-        $tokenValues = array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
+        $tokenValues = \array_map(static fn (Token $token): string => $token->getValue(), $tokens->toArray());
 
         $diff = TestHelper::generateDiff(implode('', $tokenValues), $filePath);
         if ('' !== $diff) {
             static::fail($diff);
         }
 
-        $tokenTypes = array_map(static fn (Token $token): string => $token->getType(), $tokens->toArray());
+        $tokenTypes = \array_map(static fn (Token $token): string => $token->getType(), $tokens->toArray());
         static::assertSame($expectedTokenTypes, $tokenTypes);
         static::assertTrue($tokens->isReadOnly());
     }
