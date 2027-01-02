@@ -30,6 +30,7 @@ final class MacroArgumentNameRuleTest extends AbstractRuleTestCase
         $this->checkRule(new MacroArgumentNameRule(), [
             'MacroArgumentName.Error:1:14' => 'The macro argument must use snake_case; expected foo_bar1.',
             'MacroArgumentName.Error:1:33' => 'The macro argument must use snake_case; expected foo_bar3.',
+            'MacroArgumentName.Error:5:48' => 'The macro argument must use snake_case; expected rest_args.',
         ]);
     }
 
@@ -39,6 +40,8 @@ final class MacroArgumentNameRuleTest extends AbstractRuleTestCase
             'MacroArgumentName.Error:1:14' => 'The macro argument must use PascalCase; expected FooBar1.',
             'MacroArgumentName.Error:1:23' => 'The macro argument must use PascalCase; expected FooBar2.',
             'MacroArgumentName.Error:3:17' => 'The macro argument must use PascalCase; expected Élément.',
+            'MacroArgumentName.Error:5:14' => 'The macro argument must use PascalCase; expected Opts.',
+            'MacroArgumentName.Error:5:48' => 'The macro argument must use PascalCase; expected RestArgs.',
         ]);
     }
 
