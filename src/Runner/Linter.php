@@ -41,6 +41,14 @@ final class Linter
      */
     public function run(iterable $files, Ruleset $ruleset, ?FixerInterface $fixer = null): Report
     {
+        // Avoid processing a file twice when paths overlap, e.g. `templates templates/index.html.twig`.
+        $uniqueFiles = [];
+        foreach ($files as $file) {
+            $realPath = $file->getRealPath();
+            $uniqueFiles[false !== $realPath ? $realPath : $file->getPathname()] ??= $file;
+        }
+        $files = array_values($uniqueFiles);
+
         $report = new Report($files);
 
         $rules = array_filter($ruleset->getRules(), static fn ($rule) => $rule instanceof RuleInterface);

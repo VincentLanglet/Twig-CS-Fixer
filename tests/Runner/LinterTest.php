@@ -193,6 +193,31 @@ final class LinterTest extends FileTestCase
         static::assertStringNotEqualsFile($filePath, 'newContent');
     }
 
+    public function testDuplicatedFilesAreProcessedOnce(): void
+    {
+        $filePath = $this->getTmpPath(__DIR__.'/Fixtures/Linter/file.twig');
+
+        $env = new StubbedEnvironment();
+        $tokenizer = new Tokenizer($env);
+        $ruleset = new Ruleset();
+
+        $fixer = $this->createMock(FixerInterface::class);
+        $fixer->expects(static::once())->method('fixFile')->willReturnArgument(0);
+
+        $linter = new Linter($env, $tokenizer);
+        $report = $linter->run(
+            [
+                new \SplFileInfo($filePath),
+                new \SplFileInfo($filePath),
+                new \SplFileInfo(\dirname($filePath).'/../Linter/file.twig'),
+            ],
+            $ruleset,
+            $fixer,
+        );
+
+        static::assertSame(1, $report->getTotalFiles());
+    }
+
     /**
      * @dataProvider buggyFixesAreReportedDataProvider
      */
