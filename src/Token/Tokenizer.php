@@ -888,7 +888,13 @@ final class Tokenizer implements TokenizerInterface
             } elseif (
                 self::STATE_BLOCK === $this->getState()
                 && 'macro' === $this->getStateParam('blockName')
-                && $lastNonEmptyToken->isMatching(Token::PUNCTUATION_TYPE, ['(', ','])
+                // Directly inside the macro parenthesis, not in a default value, e.g. `{% macro foo(a = {b: 1}) %}`
+                && 1 === \count($this->bracketsAndTernary)
+                && (
+                    $lastNonEmptyToken->isMatching(Token::PUNCTUATION_TYPE, ['(', ','])
+                    // Variadic argument, e.g. `{% macro foo(...args) %}`
+                    || $lastNonEmptyToken->isMatching(Token::UNARY_OPERATOR_TYPE, '...')
+                )
             ) {
                 $this->pushToken(Token::MACRO_VAR_NAME_TYPE, $name);
             } elseif (
