@@ -140,9 +140,10 @@ final class Grammar
                 $r .= '(?=[\s()\[{])';
             }
 
-            // An operator that begins with a character must not have a dot or pipe before
+            // An operator that begins with a character must not have a dot or pipe before,
+            // even separated by a whitespace, e.g. `not` is a name in `{{ foo. not }}`
             if (ctype_alpha($operator[0])) {
-                $r = '(?<![\.\|])'.$r;
+                $r = '(?<![\.\|]\s|.[\.\|])'.$r;
             }
 
             // An operator with a space can be any amount of whitespaces
