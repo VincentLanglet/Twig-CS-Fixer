@@ -1370,7 +1370,7 @@ final class TokenizerTest extends TestCase
     {
         $tokenizer = new Tokenizer(new StubbedEnvironment());
         $tokens = $tokenizer->tokenize(new Source(
-            '{% block a %}{% block b \'b\' %}{% set c = 1 %}{% set d %}{% endset %}{% block e %}{% endblock %}{% endblock %}{% endmacro %}',
+            '{% block a %}{% block b \'b\' %}{% set c = 1 %}{% set d %}{% endset %}{% block e %}{% endblock %}{% endblock %}{% endmacro %}{% block %}',
             'path',
         ));
 
@@ -1393,6 +1393,7 @@ final class TokenizerTest extends TestCase
                 48 => 41, // endblock
                 53 => 2, // endblock
                 58 => null, // endmacro
+                63 => null, // block without name
             ],
             $relatedTokens,
         );

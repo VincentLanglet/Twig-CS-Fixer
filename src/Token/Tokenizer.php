@@ -423,14 +423,22 @@ final class Tokenizer implements TokenizerInterface
             && [] === $this->getBrackets()
         ) {
             $this->bracketsAndTernary = []; // To reset ternary
-
-            // A short tag has no end tag, e.g. `{% block name 'value' %}` or `{% set name = 'value' %}`.
-            $blockName = $this->getStateParam('blockName');
-            if (\in_array($blockName, ['block', 'set'], true) && !$this->hasOnlyName()) {
-                array_pop($this->openingTags[$blockName]);
-            }
-
             $this->pushToken(Token::BLOCK_END_TYPE, $match[0]);
+
+            // Only `block` and `set` tags can be used without end tag, when they have more than a name,
+            // e.g. `{% block name 'value' %}` or `{% set name = 'value' %}` but not `{% block name %}`.
+            $blockName = $this->getStateParam('blockName');
+            if (\in_array($blockName, ['block', 'set'], true)) {
+                $openingTag = end($this->openingTags[$blockName]);
+                Assert::notFalse($openingTag, 'A block name which is not an end tag is an opening tag.');
+
+                $name = $this->tokens->findNext(Token::EMPTY_TOKENS, $this->tokens->getIndex($openingTag) + 1, exclude: true);
+                Assert::notFalse($name, 'A block name is followed by the block end.');
+                $next = $this->tokens->findNext(Token::EMPTY_TOKENS, $name + 1, exclude: true);
+                if (false === $next || !$this->tokens->get($next)->isMatching(Token::BLOCK_END_TYPE)) {
+                    array_pop($this->openingTags[$blockName]);
+                }
+            }
 
             $this->isVerbatim = 'verbatim' === $blockName;
             $this->popState();
@@ -441,23 +449,6 @@ final class Tokenizer implements TokenizerInterface
         } else {
             $this->lexExpression();
         }
-    }
-
-    /**
-     * Whether the current tag only has a name after the block name, e.g. `{% block name %}`.
-     */
-    private function hasOnlyName(): bool
-    {
-        $lastNonEmptyToken = $this->lastNonEmptyToken;
-        Assert::notNull($lastNonEmptyToken, 'A block name is a non empty token.');
-        if (!$lastNonEmptyToken->isMatching(Token::NAME_TYPE)) {
-            return false;
-        }
-
-        $index = $this->tokens->findPrevious(Token::EMPTY_TOKENS, $this->tokens->getIndex($lastNonEmptyToken) - 1, exclude: true);
-        Assert::notFalse($index, 'A name cannot be the first non empty token.');
-
-        return $this->tokens->get($index)->isMatching(Token::BLOCK_NAME_TYPE);
     }
 
     /**
