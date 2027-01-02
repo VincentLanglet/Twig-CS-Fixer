@@ -45,10 +45,10 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
             - name: Install PHP with extensions
-              uses: shivammathur/setup-php@v2
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: ${{ matrix.php-version }}
                   coverage: pcov
@@ -71,7 +71,7 @@ jobs:
               run: composer require --no-update "twig/twig:${{ matrix.twig-require }}"
 
             - name: Install Composer dependencies ${{ matrix.dependencies }}
-              uses: ramsey/composer-install@v4
+              uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
               with:
                   dependency-versions: ${{ matrix.dependencies }}
                   composer-options: --prefer-dist --prefer-stable
@@ -84,7 +84,7 @@ jobs:
               run: vendor/bin/phpunit --coverage-clover build/logs/clover.xml
 
             - name: Send coverage to Codecov
-              uses: codecov/codecov-action@v7
+              uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
               env:
                   CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
               with:
