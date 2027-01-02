@@ -42,14 +42,19 @@ final class OperatorSpacingRule extends AbstractSpacingRule implements Configura
 
         $value = $token->getValue();
         if (\array_key_exists($value, $this->beforeOverride)) {
-            return $this->beforeOverride[$value];
+            $space = $this->beforeOverride[$value];
+        } elseif ($token->isMatching(Token::OPERATOR_TYPE, ['.', '|', ':', '..', '?.'])) {
+            $space = 0;
+        } else {
+            $space = 1;
         }
 
-        if ($token->isMatching(Token::OPERATOR_TYPE, ['.', '|', ':', '..', '?.'])) {
-            return 0;
+        // Removing the spaces would merge both numbers into a float, e.g. `{{ foo.1 . 2 }}` into `{{ foo.1.2 }}`.
+        if (0 === $space && $this->isDotBetweenNumbers($tokenIndex, $tokens)) {
+            return null;
         }
 
-        return 1;
+        return $space;
     }
 
     protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
@@ -61,13 +66,31 @@ final class OperatorSpacingRule extends AbstractSpacingRule implements Configura
 
         $value = $token->getValue();
         if (\array_key_exists($value, $this->afterOverride)) {
-            return $this->afterOverride[$value];
+            $space = $this->afterOverride[$value];
+        } elseif ($token->isMatching(Token::OPERATOR_TYPE, ['.', '|', ':', '..', '?.'])) {
+            $space = 0;
+        } else {
+            $space = 1;
         }
 
-        if ($token->isMatching(Token::OPERATOR_TYPE, ['.', '|', ':', '..', '?.'])) {
-            return 0;
+        // Removing the spaces would merge both numbers into a float, e.g. `{{ foo.1 . 2 }}` into `{{ foo.1.2 }}`.
+        if (0 === $space && $this->isDotBetweenNumbers($tokenIndex, $tokens)) {
+            return null;
         }
 
-        return 1;
+        return $space;
+    }
+
+    private function isDotBetweenNumbers(int $tokenIndex, Tokens $tokens): bool
+    {
+        if (!$tokens->get($tokenIndex)->isMatching(Token::OPERATOR_TYPE, '.')) {
+            return false;
+        }
+
+        $previous = $tokens->findPrevious(Token::EMPTY_TOKENS, $tokenIndex - 1, exclude: true);
+        $next = $tokens->findNext(Token::EMPTY_TOKENS, $tokenIndex + 1, exclude: true);
+
+        return false !== $previous && $tokens->get($previous)->isMatching(Token::NUMBER_TYPE)
+            && false !== $next && $tokens->get($next)->isMatching(Token::NUMBER_TYPE);
     }
 }
