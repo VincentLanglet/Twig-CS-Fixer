@@ -45,7 +45,7 @@ final class TokenizerTest extends TestCase
     {
         $env = new StubbedEnvironment();
         $tokenizer = new Tokenizer($env);
-        $source = new Source("{#\r\n\n#}\r\n\n", 'path');
+        $source = new Source("{#\r\n\n#}\r\n\n{{\r\n\r}}", 'path');
 
         $result = $tokenizer->tokenize($source);
         static::assertEquals(
@@ -56,7 +56,11 @@ final class TokenizerTest extends TestCase
                 new Token(Token::COMMENT_END_TYPE, 3, 1, 'path', '#}'),
                 new Token(Token::EOL_TYPE, 3, 3, 'path', "\r\n"),
                 new Token(Token::EOL_TYPE, 4, 1, 'path', "\n"),
-                new Token(Token::EOF_TYPE, 5, 1, 'path'),
+                new Token(Token::VAR_START_TYPE, 5, 1, 'path', '{{'),
+                new Token(Token::EOL_TYPE, 5, 3, 'path', "\r\n"),
+                new Token(Token::EOL_TYPE, 6, 1, 'path', "\r"),
+                new Token(Token::VAR_END_TYPE, 7, 1, 'path', '}}'),
+                new Token(Token::EOF_TYPE, 7, 3, 'path'),
             ],
             $result->toArray()
         );
