@@ -364,12 +364,14 @@ final class Tokenizer implements TokenizerInterface
         $currentCode = $this->code[$this->cursor];
         $nextToken = $this->code[$this->cursor + 1] ?? '';
 
-        if (1 === preg_match('/\t/', $currentCode)) {
+        if ("\t" === $currentCode) {
             $this->lexTab();
         } elseif (str_contains(self::WHITESPACES, $currentCode)) {
             $this->lexWhitespace();
-        } elseif (1 === preg_match("/^\r\n?|^\n/", $currentCode.$nextToken, $match)) {
-            $this->lexEOL($match[0]);
+        } elseif ("\r" === $currentCode && "\n" === $nextToken) {
+            $this->lexEOL("\r\n");
+        } elseif ("\r" === $currentCode || "\n" === $currentCode) {
+            $this->lexEOL($currentCode);
         } elseif (1 === preg_match($this->grammar->getOperatorRegex(), $this->code, $match, 0, $this->cursor)) {
             $this->lexOperator($match[0]);
         } elseif (1 === preg_match(self::REGEX_NAME, $this->code, $match, 0, $this->cursor)) {
@@ -580,12 +582,14 @@ final class Tokenizer implements TokenizerInterface
         $currentCode = $this->code[$this->cursor];
         $nextToken = $this->code[$this->cursor + 1] ?? '';
 
-        if (1 === preg_match('/\t/', $currentCode)) {
+        if ("\t" === $currentCode) {
             $this->lexTab();
         } elseif (str_contains(self::WHITESPACES, $currentCode)) {
             $this->lexWhitespace();
-        } elseif (1 === preg_match("/^\r\n?|^\n/", $currentCode.$nextToken, $match)) {
-            $this->lexEOL($match[0]);
+        } elseif ("\r" === $currentCode && "\n" === $nextToken) {
+            $this->lexEOL("\r\n");
+        } elseif ("\r" === $currentCode || "\n" === $currentCode) {
+            $this->lexEOL($currentCode);
         } else {
             $length = strcspn(
                 $this->code,
@@ -596,13 +600,14 @@ final class Tokenizer implements TokenizerInterface
             );
             $value = substr($this->code, $this->cursor, $length);
 
-            if (self::STATE_COMMENT === $this->getState()) {
+            $state = $this->getState();
+            if (self::STATE_COMMENT === $state) {
                 $this->pushToken(Token::COMMENT_TEXT_TYPE, $value);
-            } elseif (self::STATE_INLINE_COMMENT === $this->getState()) {
+            } elseif (self::STATE_INLINE_COMMENT === $state) {
                 $this->pushToken(Token::INLINE_COMMENT_TEXT_TYPE, $value);
-            } elseif (self::STATE_DOC_COMMENT === $this->getState()) {
+            } elseif (self::STATE_DOC_COMMENT === $state) {
                 $this->pushToken(Token::DOC_COMMENT_TEXT_TYPE, $value);
-            } elseif (self::STATE_INLINE_DOC_COMMENT === $this->getState()) {
+            } elseif (self::STATE_INLINE_DOC_COMMENT === $state) {
                 $this->pushToken(Token::INLINE_DOC_COMMENT_TEXT_TYPE, $value);
             } elseif ($this->isVerbatim) {
                 $this->pushToken(Token::VERBATIM_TEXT_TYPE, $value);
@@ -665,24 +670,16 @@ final class Tokenizer implements TokenizerInterface
 
     private function lexTab(): void
     {
-        $whitespace = '';
-        $cursor = $this->cursor;
-        while (1 === preg_match('/\t/', $this->code[$cursor] ?? '')) {
-            $whitespace .= $this->code[$cursor];
-            ++$cursor;
-        }
+        $whitespace = substr($this->code, $this->cursor, strspn($this->code, "\t", $this->cursor));
 
-        if (self::STATE_COMMENT === $this->getState()) {
-            $this->pushToken(Token::COMMENT_TAB_TYPE, $whitespace);
-        } elseif (self::STATE_INLINE_COMMENT === $this->getState()) {
-            $this->pushToken(Token::INLINE_COMMENT_TAB_TYPE, $whitespace);
-        } elseif (self::STATE_DOC_COMMENT === $this->getState()) {
-            $this->pushToken(Token::DOC_COMMENT_TAB_TYPE, $whitespace);
-        } elseif (self::STATE_INLINE_DOC_COMMENT === $this->getState()) {
-            $this->pushToken(Token::INLINE_DOC_COMMENT_TAB_TYPE, $whitespace);
-        } else {
-            $this->pushToken(Token::TAB_TYPE, $whitespace);
-        }
+        $type = match ($this->getState()) {
+            self::STATE_COMMENT => Token::COMMENT_TAB_TYPE,
+            self::STATE_INLINE_COMMENT => Token::INLINE_COMMENT_TAB_TYPE,
+            self::STATE_DOC_COMMENT => Token::DOC_COMMENT_TAB_TYPE,
+            self::STATE_INLINE_DOC_COMMENT => Token::INLINE_DOC_COMMENT_TAB_TYPE,
+            default => Token::TAB_TYPE,
+        };
+        $this->pushToken($type, $whitespace);
     }
 
     private function lexWhitespace(): void
@@ -693,26 +690,24 @@ final class Tokenizer implements TokenizerInterface
             strspn($this->code, self::WHITESPACES, $this->cursor),
         );
 
-        if (self::STATE_COMMENT === $this->getState()) {
-            $this->pushToken(Token::COMMENT_WHITESPACE_TYPE, $whitespace);
-        } elseif (self::STATE_INLINE_COMMENT === $this->getState()) {
-            $this->pushToken(Token::INLINE_COMMENT_WHITESPACE_TYPE, $whitespace);
-        } elseif (self::STATE_DOC_COMMENT === $this->getState()) {
-            $this->pushToken(Token::DOC_COMMENT_WHITESPACE_TYPE, $whitespace);
-        } elseif (self::STATE_INLINE_DOC_COMMENT === $this->getState()) {
-            $this->pushToken(Token::INLINE_DOC_COMMENT_WHITESPACE_TYPE, $whitespace);
-        } else {
-            $this->pushToken(Token::WHITESPACE_TYPE, $whitespace);
-        }
+        $type = match ($this->getState()) {
+            self::STATE_COMMENT => Token::COMMENT_WHITESPACE_TYPE,
+            self::STATE_INLINE_COMMENT => Token::INLINE_COMMENT_WHITESPACE_TYPE,
+            self::STATE_DOC_COMMENT => Token::DOC_COMMENT_WHITESPACE_TYPE,
+            self::STATE_INLINE_DOC_COMMENT => Token::INLINE_DOC_COMMENT_WHITESPACE_TYPE,
+            default => Token::WHITESPACE_TYPE,
+        };
+        $this->pushToken($type, $whitespace);
     }
 
     private function lexEOL(string $eol): void
     {
-        if (self::STATE_COMMENT === $this->getState()) {
+        $state = $this->getState();
+        if (self::STATE_COMMENT === $state) {
             $this->pushToken(Token::COMMENT_EOL_TYPE, $eol);
-        } elseif (self::STATE_DOC_COMMENT === $this->getState()) {
+        } elseif (self::STATE_DOC_COMMENT === $state) {
             $this->pushToken(Token::DOC_COMMENT_EOL_TYPE, $eol);
-        } elseif (\in_array($this->getState(), [self::STATE_INLINE_COMMENT, self::STATE_INLINE_DOC_COMMENT], true)) {
+        } elseif (\in_array($state, [self::STATE_INLINE_COMMENT, self::STATE_INLINE_DOC_COMMENT], true)) {
             $this->pushToken(Token::EOL_TYPE, $eol);
             $this->popState();
         } else {
