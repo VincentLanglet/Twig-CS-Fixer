@@ -20,6 +20,21 @@ final class FileHelper
         return $matches[0] ?? \PHP_EOL;
     }
 
+    /**
+     * @param iterable<\SplFileInfo> $files
+     *
+     * @return array<\SplFileInfo>
+     */
+    public static function deduplicate(iterable $files): array
+    {
+        $uniqueFiles = [];
+        foreach ($files as $file) {
+            $uniqueFiles[Path::canonicalize(self::getAbsolutePath($file->getPathname()))] ??= $file;
+        }
+
+        return $uniqueFiles;
+    }
+
     public static function normalizePath(string $path, string $separator = \DIRECTORY_SEPARATOR): string
     {
         return str_replace(['\\', '/'], $separator, $path);

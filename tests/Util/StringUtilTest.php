@@ -44,6 +44,8 @@ final class StringUtilTest extends TestCase
         yield ['FOO BAR', 'foo_bar'];
         yield ['foo#/+bar', 'foo_bar'];
         yield ['élément_rose', 'élément_rose'];
+        // None of the bytes of `א` is a letter, so letters must be searched as unicode characters.
+        yield ['_א_', 'א'];
         yield ['_', '_'];
         yield ['__', '__'];
     }

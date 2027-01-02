@@ -31,6 +31,19 @@ final class FileHelperTest extends TestCase
         yield ["foo\r\n", "\r\n"];
     }
 
+    public function testDeduplicate(): void
+    {
+        $file = new \SplFileInfo('templates/a.twig');
+        $otherFile = new \SplFileInfo('templates/b.twig');
+
+        static::assertSame([$file, $otherFile], array_values(FileHelper::deduplicate([
+            $file,
+            new \SplFileInfo('./templates/a.twig'),
+            $otherFile,
+            new \SplFileInfo('templates/sub/../a.twig'),
+        ])));
+    }
+
     public function testNormalizePath(): void
     {
         static::assertSame('foo/bar/baz', FileHelper::normalizePath('foo/bar\baz', '/'));

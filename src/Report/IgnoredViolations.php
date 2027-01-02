@@ -62,8 +62,7 @@ final class IgnoredViolations
         }
 
         // An ignored violation can only match its own rule unless it has no rule.
-        $ruleIdentifiers = array_unique(['', strtolower($violationId->getRuleIdentifier() ?? '')]);
-        foreach ($ruleIdentifiers as $ruleIdentifier) {
+        foreach (['', strtolower($violationId->getRuleIdentifier() ?? '')] as $ruleIdentifier) {
             foreach ($this->otherIgnoredViolations[$ruleIdentifier] ?? [] as $ignoredViolation) {
                 if ($ignoredViolation->match($violationId)) {
                     return true;
