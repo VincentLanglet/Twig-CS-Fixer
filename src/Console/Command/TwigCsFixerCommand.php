@@ -16,6 +16,7 @@ use TwigCsFixer\Exception\CannotResolveConfigException;
 use TwigCsFixer\Report\Report;
 use TwigCsFixer\Report\Reporter\TextReporter;
 use TwigCsFixer\Report\ReporterFactory;
+use TwigCsFixer\Report\Violation;
 use TwigCsFixer\Runner\Fixer;
 use TwigCsFixer\Runner\Linter;
 use TwigCsFixer\Token\Tokenizer;
@@ -152,15 +153,19 @@ final class TwigCsFixerCommand extends Command
         $tokenizer = new Tokenizer($twig);
         $linter = new Linter($twig, $tokenizer, $config->getCacheManager());
 
+        // Resolve the report options before fixing any file.
+        $reporterFactory = new ReporterFactory($config->getCustomReporters());
+        $reporter = $reporterFactory->getReporter($input->getOption('report'));
+        $level = $input->getOption('level');
+        Violation::getLevelAsInt($level);
+
         $report = $linter->run(
             $config->getFinder(),
             $config->getRuleset(),
             $input->getOption('fix') ? new Fixer($tokenizer) : null,
         );
 
-        $reporterFactory = new ReporterFactory($config->getCustomReporters());
-        $reporter = $reporterFactory->getReporter($input->getOption('report'));
-        $reporter->display($output, $report, $input->getOption('level'), $input->getOption('debug'));
+        $reporter->display($output, $report, $level, $input->getOption('debug'));
 
         return $report;
     }

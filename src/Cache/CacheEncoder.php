@@ -38,10 +38,15 @@ final class CacheEncoder
         Assert::keyExists($data, 'rules');
         Assert::isArray($data['rules']);
 
+        // Older caches have no environment, so their signature will not match.
+        $environment = $data['environment'] ?? [];
+        Assert::isArray($environment);
+
         $signature = new Signature(
             $data['php_version'],
             $data['fixer_version'],
             $data['rules'],
+            $environment,
         );
 
         $cache = new Cache($signature);
@@ -69,6 +74,7 @@ final class CacheEncoder
             'php_version' => $signature->getPhpVersion(),
             'fixer_version' => $signature->getFixerVersion(),
             'rules' => $signature->getRules(),
+            'environment' => $signature->getEnvironment(),
             'hashes' => $cache->getHashes(),
         ], \JSON_THROW_ON_ERROR);
     }
