@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace TwigCsFixer\Token;
 
 use Twig\Environment;
-use Twig\ExpressionParser\PrefixExpressionParserInterface;
 use Twig\Source;
-use TwigCsFixer\Environment\StubbedEnvironment;
+use TwigCsFixer\Environment\Grammar;
 use TwigCsFixer\Exception\CannotTokenizeException;
 use TwigCsFixer\Report\IgnoredViolationId;
 use Webmozart\Assert\Assert;
@@ -48,30 +47,13 @@ final class Tokenizer implements TokenizerInterface
     private const REGEX_DQ_STRING_PART = '/'.self::DQ_STRING_PATTERN.'/As';
     private const REGEX_DQ_STRING_DELIM = '/"/A';
 
-    private const PUNCTUATIONS = ['(', ')', '[', ']', '{', '}', ':', ','];
-
     /**
      * Whitespaces lexed as WHITESPACE_TYPE, since tabs and end of lines have their own token types.
      * It includes `\f` and `\v` which are also whitespaces for Twig.
      */
     private const WHITESPACES = " \f\v";
 
-    /**
-     * @var non-empty-string
-     */
-    private readonly string $operatorRegex;
-
-    /**
-     * @var list<string>
-     */
-    private readonly array $unaryAlphaOperators;
-
-    /**
-     * Tests which can be used without parentheses, e.g. `same as` in `{{ foo is same as -1 }}`.
-     *
-     * @var list<string>
-     */
-    private readonly array $testsWithOneMandatoryArgument;
+    private readonly Grammar $grammar;
 
     private int $cursor = 0;
 
@@ -123,9 +105,8 @@ final class Tokenizer implements TokenizerInterface
 
     public function __construct(Environment $env)
     {
-        [$this->operatorRegex, $this->unaryAlphaOperators] = $this->precomputeOperators($env);
-        $this->testsWithOneMandatoryArgument = $this->precomputeTestsWithOneMandatoryArgument($env);
-        $this->tokens = new Tokens();
+        $this->grammar = new Grammar($env);
+        $this->tokens = new Tokens(grammar: $this->grammar);
     }
 
     /**
@@ -213,7 +194,7 @@ final class Tokenizer implements TokenizerInterface
         $this->lastEOL = 0;
         $this->line = 1;
         $this->currentExpressionStarter = 0;
-        $this->tokens = new Tokens();
+        $this->tokens = new Tokens(grammar: $this->grammar);
         $this->lastNonEmptyToken = null;
         $this->isInfixPosition = false;
         $this->state = [];
@@ -387,13 +368,13 @@ final class Tokenizer implements TokenizerInterface
             $this->lexWhitespace();
         } elseif (1 === preg_match("/^\r\n?|^\n/", $currentCode.$nextToken, $match)) {
             $this->lexEOL($match[0]);
-        } elseif (1 === preg_match($this->operatorRegex, $this->code, $match, 0, $this->cursor)) {
+        } elseif (1 === preg_match($this->grammar->getOperatorRegex(), $this->code, $match, 0, $this->cursor)) {
             $this->lexOperator($match[0]);
         } elseif (1 === preg_match(self::REGEX_NAME, $this->code, $match, 0, $this->cursor)) {
             $this->lexName($match[0]);
         } elseif (1 === preg_match(self::REGEX_NUMBER, $this->code, $match, 0, $this->cursor)) {
             $this->lexNumber($match[0]);
-        } elseif (\in_array($currentCode, self::PUNCTUATIONS, true)) {
+        } elseif (\in_array($currentCode, Grammar::PUNCTUATIONS, true)) {
             // NEXT_MAJOR: `.` and `|` should be operator instead like in Twig 3.21+
             $this->lexPunctuation();
         } elseif (1 === preg_match(self::REGEX_STRING, $this->code, $match, 0, $this->cursor)) {
@@ -780,7 +761,7 @@ final class Tokenizer implements TokenizerInterface
             if (
                 $isUnary
                 && ctype_alpha($operator[0])
-                && (!\in_array($operator, $this->unaryAlphaOperators, true) || $isAssignedName)
+                && (!$this->grammar->isUnaryWordOperator($operator) || $isAssignedName)
             ) {
                 $this->lexName($operator);
 
@@ -811,7 +792,7 @@ final class Tokenizer implements TokenizerInterface
             $relatedToken = $token->getRelatedToken();
             $testName = null !== $relatedToken ? $relatedToken->getValue().' '.$token->getValue() : $token->getValue();
 
-            return !\in_array($testName, $this->testsWithOneMandatoryArgument, true);
+            return !$this->grammar->hasOneMandatoryArgument($testName);
         }
 
         // Tokens which are followed by a prefix position
@@ -1001,98 +982,6 @@ final class Tokenizer implements TokenizerInterface
     private function lexString(string $string): void
     {
         $this->pushToken(Token::STRING_TYPE, $string);
-    }
-
-    /**
-     * @return array{non-empty-string, list<string>}
-     */
-    private function precomputeOperators(Environment $env): array
-    {
-        if (StubbedEnvironment::satisfiesTwigVersion(3, 21)) {
-            $expressionParsers = [];
-            $unaryAlphaOperators = [];
-            // @phpstan-ignore-next-line method.internal
-            foreach ($env->getExpressionParsers() as $expressionParser) {
-                $isUnary = $expressionParser instanceof PrefixExpressionParserInterface;
-
-                // Same as Twig's Lexer, some parsers like `literal` do not rely on an operator since Twig 3.24
-                if (method_exists($expressionParser, 'getOperatorTokens')) {
-                    $operatorTokens = $expressionParser->getOperatorTokens();
-                } else {
-                    // @codeCoverageIgnoreStart
-                    $operatorTokens = [$expressionParser->getName(), ...$expressionParser->getAliases()];
-                    // @codeCoverageIgnoreEnd
-                }
-
-                foreach ($operatorTokens as $name) {
-                    // Avoid conflict with PUNCTUATION_TYPE
-                    if (\in_array($name, self::PUNCTUATIONS, true)) {
-                        continue;
-                    }
-
-                    $expressionParsers[] = $name;
-
-                    if ($isUnary && '' !== $name && ctype_alpha($name[0])) {
-                        $unaryAlphaOperators[] = $name;
-                    }
-                }
-            }
-        } else {
-            // @codeCoverageIgnoreStart
-            // @phpstan-ignore-next-line method.notFound, argument.type
-            $unaryOperators = array_keys($env->getUnaryOperators());
-            // @phpstan-ignore-next-line method.notFound, argument.type
-            $binaryOperators = array_keys($env->getBinaryOperators());
-            $expressionParsers = [...$unaryOperators, ...$binaryOperators];
-            $unaryAlphaOperators = array_values(array_filter($unaryOperators, static fn ($op) => \is_string($op) && '' !== $op && ctype_alpha($op[0])));
-            // @codeCoverageIgnoreEnd
-        }
-
-        /** @var string[] $operators */
-        $operators = ['=', '.', '|', '?', '?:', '?.', '=>', '...', ...$expressionParsers];
-        $lengthByOperator = [];
-        foreach ($operators as $operator) {
-            $lengthByOperator[$operator] = \strlen($operator);
-        }
-        arsort($lengthByOperator);
-
-        $regex = [];
-        foreach ($lengthByOperator as $operator => $length) {
-            // An operator that ends with a character must be followed by
-            // a whitespace, a parenthesis, an opening map [ or sequence {
-            $r = preg_quote($operator, '/');
-            if (ctype_alpha($operator[-1])) {
-                $r .= '(?=[\s()\[{])';
-            }
-
-            // An operator that begins with a character must not have a dot or pipe before
-            if (ctype_alpha($operator[0])) {
-                $r = '(?<![\.\|])'.$r;
-            }
-
-            // An operator with a space can be any amount of whitespaces
-            $r = preg_replace('/\s+/', '\s+', $r);
-
-            $regex[] = $r;
-        }
-
-        return ['/'.implode('|', $regex).'/A', $unaryAlphaOperators];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function precomputeTestsWithOneMandatoryArgument(Environment $env): array
-    {
-        $tests = [];
-        // @phpstan-ignore-next-line method.internal
-        foreach ($env->getTests() as $test) {
-            if ($test->hasOneMandatoryArgument()) {
-                $tests[] = $test->getName();
-            }
-        }
-
-        return $tests;
     }
 
     private function extractIgnoredViolations(string $comment): void

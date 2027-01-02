@@ -25,7 +25,8 @@ final class UnaryOperatorSpacingRule extends AbstractSpacingRule
             return null;
         }
 
-        if ('not' === $token->getValue()) {
+        // A unary operator which is a word must be separated from its operand, e.g. `not foo` and not `notfoo`.
+        if ($tokens->getGrammar()->isUnaryWordOperator($token->getValue())) {
             return 1;
         }
 
