@@ -7,6 +7,7 @@ namespace TwigCsFixer\Tests\Runner;
 use Composer\InstalledVersions;
 use Composer\Semver\VersionParser;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Twig\Environment;
 use Twig\Error\SyntaxError;
 use TwigCsFixer\Cache\Manager\CacheManagerInterface;
@@ -159,6 +160,29 @@ final class LinterTest extends FileTestCase
         $linter->run([new \SplFileInfo($filePath)], $ruleset, $fixer);
 
         static::assertStringEqualsFile($filePath, 'newContent');
+    }
+
+    /**
+     * @group skip-windows
+     */
+    #[Group('skip-windows')]
+    public function testSymbolicLinksAreNotFixed(): void
+    {
+        $filePath = $this->getTmpPath(__DIR__.'/Fixtures/Linter/file.twig');
+        $linkPath = \dirname($filePath).'/link.twig';
+        symlink($filePath, $linkPath);
+
+        $env = new StubbedEnvironment();
+        $tokenizer = new Tokenizer($env);
+        $ruleset = new Ruleset();
+
+        $fixer = $this->createMock(FixerInterface::class);
+        $fixer->expects(static::never())->method('fixFile');
+
+        $linter = new Linter($env, $tokenizer);
+        $report = $linter->run([new \SplFileInfo($linkPath)], $ruleset, $fixer);
+
+        static::assertSame([], $report->getFixedFiles());
     }
 
     public function testUnwritableFilesAreReported(): void
