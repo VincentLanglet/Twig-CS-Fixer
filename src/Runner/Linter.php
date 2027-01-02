@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TwigCsFixer\Runner;
 
-use Symfony\Component\Filesystem\Path;
 use Twig\Environment;
 use Twig\Error\Error;
 use Twig\Node\ModuleNode;
@@ -44,12 +43,7 @@ final class Linter
     public function run(iterable $files, Ruleset $ruleset, ?FixerInterface $fixer = null): Report
     {
         // Avoid processing a file twice when paths overlap, e.g. `templates templates/index.html.twig`.
-        // The path is canonicalized rather than resolved, in order to avoid a filesystem call per file.
-        $uniqueFiles = [];
-        foreach ($files as $file) {
-            $uniqueFiles[Path::canonicalize(FileHelper::getAbsolutePath($file->getPathname()))] ??= $file;
-        }
-        $files = array_values($uniqueFiles);
+        $files = FileHelper::deduplicate($files);
 
         $report = new Report($files);
 

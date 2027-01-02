@@ -106,7 +106,8 @@ final class FixerTest extends TestCase
                     return;
                 }
 
-                $fixer->replaceToken($tokenIndex, 'a');
+                // The content grows at each iteration, so it never gets back to a previous content.
+                $fixer->addContent($tokenIndex, 'a');
             }
         };
 

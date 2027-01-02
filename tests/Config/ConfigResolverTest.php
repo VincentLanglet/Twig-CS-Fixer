@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace TwigCsFixer\Tests\Config;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use TwigCsFixer\Cache\FileHandler\CacheFileHandler;
 use TwigCsFixer\Cache\Manager\CacheManagerInterface;
 use TwigCsFixer\Cache\Manager\FileCacheManager;
 use TwigCsFixer\Cache\Manager\NullCacheManager;
 use TwigCsFixer\Config\Config;
 use TwigCsFixer\Config\ConfigResolver;
 use TwigCsFixer\Exception\CannotResolveConfigException;
+use TwigCsFixer\Rules\FixableRuleInterface;
+use TwigCsFixer\Rules\Node\ValidConstantFunctionRule;
+use TwigCsFixer\Tests\Environment\Fixtures\CustomTokenParser;
+use TwigCsFixer\Tests\Environment\Fixtures\CustomTwigExtension;
 use TwigCsFixer\Tests\FileTestCase;
 
 final class ConfigResolverTest extends FileTestCase
@@ -24,6 +29,34 @@ final class ConfigResolverTest extends FileTestCase
         static::assertGreaterThan(0, $config->getFinder()->count());
         static::assertSame(Config::DEFAULT_CACHE_PATH, $config->getCacheFile());
         static::assertInstanceOf(FileCacheManager::class, $config->getCacheManager());
+        static::assertNotContains(
+            false,
+            \array_map(static fn (object $rule): bool => $rule instanceof FixableRuleInterface, $config->getRuleset()->getRules()),
+        );
+    }
+
+    public function testResolveConfigWithCustomEnvironment(): void
+    {
+        $configPath = $this->getTmpPath(__DIR__.'/Fixtures/directoryWithCustomEnvironment/.twig-cs-fixer.php');
+        $cachePath = $this->getTmpPath(__DIR__.'/Fixtures/directoryWithCustomEnvironment/.twig-cs-fixer.cache');
+
+        $configResolver = new ConfigResolver($this->getTmpPath(__DIR__));
+        $config = $configResolver->resolveConfig([], $configPath);
+
+        static::assertContains(
+            false,
+            \array_map(static fn (object $rule): bool => $rule instanceof FixableRuleInterface, $config->getRuleset()->getRules()),
+        );
+
+        // The cache, and therefore its signature, is written when the cache manager is destructed.
+        unset($config);
+        $cache = (new CacheFileHandler($cachePath))->read();
+        static::assertNotNull($cache);
+        static::assertSame([
+            'extensions' => [CustomTwigExtension::class],
+            'token_parsers' => [CustomTokenParser::class],
+            'node_visitors' => [ValidConstantFunctionRule::class],
+        ], $cache->getSignature()->getEnvironment());
     }
 
     /**

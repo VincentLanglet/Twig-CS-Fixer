@@ -74,7 +74,7 @@ final class GithubReporterTest extends TestCase
 
     public function testDisplayEscapesSpecialCharacters(): void
     {
-        $file = 'a,b::c.twig';
+        $file = "a,b::c%d\r\ne.twig";
         $report = new Report([new \SplFileInfo($file)]);
         $report->addViolation(new Violation(
             Violation::LEVEL_WARNING,
@@ -88,7 +88,7 @@ final class GithubReporterTest extends TestCase
         (new GithubReporter())->display($output, $report, null, false);
 
         static::assertSame(
-            '::warning file=a%2Cb%3A%3Ac.twig,line=1,col=1::100%25 bad,%0D%0Asecond %250A line',
+            '::warning file=a%2Cb%3A%3Ac%25d%0D%0Ae.twig,line=1,col=1::100%25 bad,%0D%0Asecond %250A line',
             rtrim($output->fetch())
         );
     }
