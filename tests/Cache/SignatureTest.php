@@ -77,11 +77,13 @@ final class SignatureTest extends TestCase
         $signature3 = new Signature('8.1', '1', [OperatorSpacingRule::class => null]);
         $signature4 = new Signature('8.0', '2', [OperatorSpacingRule::class => null]);
         $signature5 = new Signature('8.0', '1', []);
+        $signature6 = new Signature('8.0', '1', [OperatorSpacingRule::class => null], ['extensions' => ['Foo']]);
 
         yield [$signature1, $signature1, true];
         yield [$signature1, $signature2, true];
         yield [$signature1, $signature3, false];
         yield [$signature1, $signature4, false];
         yield [$signature1, $signature5, false];
+        yield [$signature1, $signature6, false];
     }
 }

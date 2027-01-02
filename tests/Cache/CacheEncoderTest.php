@@ -53,6 +53,15 @@ final class CacheEncoderTest extends TestCase
             [OperatorSpacingRule::class => null],
             $signature->getRules()
         );
+        // Older caches have no environment.
+        static::assertSame([], $signature->getEnvironment());
+    }
+
+    public function testFromJsonWithEnvironment(): void
+    {
+        $cache = CacheEncoder::fromJson('{"php_version":"7.4","fixer_version":"1.3","rules":[],"environment":{"extensions":["Foo"]},"hashes":[]}');
+
+        static::assertSame(['extensions' => ['Foo']], $cache->getSignature()->getEnvironment());
     }
 
     public function testToJsonSuccess(): void
@@ -61,7 +70,7 @@ final class CacheEncoderTest extends TestCase
         $cache = new Cache($signature);
 
         static::assertSame(
-            '{"php_version":"7.4","fixer_version":"1.3","rules":{"TwigCsFixer\\\\Rules\\\\Operator\\\\OperatorSpacingRule":null},"hashes":[]}',
+            '{"php_version":"7.4","fixer_version":"1.3","rules":{"TwigCsFixer\\\\Rules\\\\Operator\\\\OperatorSpacingRule":null},"environment":[],"hashes":[]}',
             CacheEncoder::toJson($cache)
         );
     }

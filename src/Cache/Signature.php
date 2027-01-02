@@ -17,18 +17,24 @@ final class Signature
 {
     /**
      * @param array<mixed> $rules
+     * @param array<mixed> $environment The Twig extensions, token parsers and node visitors, which change the parsing
      */
     public function __construct(
         private readonly string $phpVersion,
         private readonly string $fixerVersion,
         private readonly array $rules,
+        private readonly array $environment = [],
     ) {
     }
 
+    /**
+     * @param array<mixed> $environment
+     */
     public static function fromRuleset(
         string $phpVersion,
         string $fixerVersion,
         Ruleset $ruleset,
+        array $environment = [],
     ): self {
         $rules = [];
         foreach ($ruleset->getRules() as $rule) {
@@ -37,7 +43,7 @@ final class Signature
                 : null;
         }
 
-        return new self($phpVersion, $fixerVersion, $rules);
+        return new self($phpVersion, $fixerVersion, $rules, $environment);
     }
 
     public function getPhpVersion(): string
@@ -58,10 +64,19 @@ final class Signature
         return $this->rules;
     }
 
+    /**
+     * @return array<mixed>
+     */
+    public function getEnvironment(): array
+    {
+        return $this->environment;
+    }
+
     public function equals(self $signature): bool
     {
         return $this->phpVersion === $signature->getPhpVersion()
             && $this->fixerVersion === $signature->getFixerVersion()
-            && $this->rules === $signature->getRules();
+            && $this->rules === $signature->getRules()
+            && $this->environment === $signature->getEnvironment();
     }
 }

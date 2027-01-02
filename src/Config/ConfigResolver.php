@@ -49,6 +49,11 @@ final class ConfigResolver
                 $config->getCacheManager(),
                 $config->getCacheFile(),
                 $config->getRuleset(),
+                [
+                    'extensions' => \array_map(static fn (object $extension): string => $extension::class, $config->getTwigExtensions()),
+                    'token_parsers' => \array_map(static fn (object $tokenParser): string => $tokenParser::class, $config->getTokenParsers()),
+                    'node_visitors' => \array_map(static fn (object $nodeVisitor): string => $nodeVisitor::class, $config->getNodeVisitors()),
+                ],
             ));
         }
 
@@ -131,10 +136,14 @@ final class ConfigResolver
         return TwigCsFinder::create()->in($directories)->append($files);
     }
 
+    /**
+     * @param array<mixed> $environment
+     */
     private function resolveCacheManager(
         ?CacheManagerInterface $cacheManager,
         ?string $cacheFile,
         Ruleset $ruleset,
+        array $environment,
     ): ?CacheManagerInterface {
         if (null !== $cacheManager) {
             return $cacheManager;
@@ -150,6 +159,7 @@ final class ConfigResolver
                 \PHP_VERSION,
                 InstalledVersions::getReference(Application::PACKAGE_NAME) ?? '0',
                 $ruleset,
+                $environment,
             )
         );
     }
