@@ -73,9 +73,19 @@ final class Linter
                     $newContent = $fixer->fixFile($content, $ruleset);
                     // Don't write the file if it is unchanged in order not to invalidate mtime based caches.
                     if ($newContent !== $content) {
-                        file_put_contents($filePath, $newContent);
-                        $content = $newContent;
-                        $report->addFixedFile($filePath);
+                        if (false === @file_put_contents($filePath, $newContent)) {
+                            $violation = new Violation(
+                                Violation::LEVEL_FATAL,
+                                'Unable to write file.',
+                                $filePath
+                            );
+
+                            // Keep linting the original content, which is still the one on disk.
+                            $report->addViolation($violation);
+                        } else {
+                            $content = $newContent;
+                            $report->addFixedFile($filePath);
+                        }
                     }
                 } catch (CannotTokenizeException $exception) {
                     $violation = new Violation(

@@ -161,6 +161,38 @@ final class LinterTest extends FileTestCase
         static::assertStringEqualsFile($filePath, 'newContent');
     }
 
+    public function testUnwritableFilesAreReported(): void
+    {
+        $filePath = $this->getTmpPath(__DIR__.'/Fixtures/Linter/file.twig');
+        chmod($filePath, 0444);
+        if (is_writable($filePath)) {
+            chmod($filePath, 0644);
+            static::markTestSkipped('The file cannot be made unwritable, e.g. when running as root.');
+        }
+
+        $env = new StubbedEnvironment();
+        $tokenizer = new Tokenizer($env);
+        $ruleset = new Ruleset();
+
+        $fixer = $this->createMock(FixerInterface::class);
+        $fixer->expects(static::once())->method('fixFile')->willReturn('newContent');
+
+        $cacheManager = $this->createMock(CacheManagerInterface::class);
+        $cacheManager->method('needFixing')->willReturn(true);
+        $cacheManager->expects(static::never())->method('setFile');
+
+        $linter = new Linter($env, $tokenizer, $cacheManager);
+        $report = $linter->run([new \SplFileInfo($filePath)], $ruleset, $fixer);
+        chmod($filePath, 0644);
+
+        $messages = $report->getFileViolations($filePath);
+        static::assertCount(1, $messages);
+        static::assertSame('Unable to write file.', $messages[0]->getMessage());
+        static::assertSame(Violation::LEVEL_FATAL, $messages[0]->getLevel());
+        static::assertSame([], $report->getFixedFiles());
+        static::assertStringNotEqualsFile($filePath, 'newContent');
+    }
+
     /**
      * @dataProvider buggyFixesAreReportedDataProvider
      */
