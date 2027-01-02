@@ -15,6 +15,11 @@ use Webmozart\Assert\Assert;
  */
 class CompactHashRule extends AbstractFixableRule implements ConfigurableRuleInterface
 {
+    /**
+     * Names parsed as constants by Twig, e.g. `{true: true}` is not the same as `{true}` which uses a `true` variable.
+     */
+    private const CONSTANT_NAMES = ['true', 'TRUE', 'false', 'FALSE', 'none', 'NONE', 'null', 'NULL'];
+
     public function __construct(private readonly bool $compact = false)
     {
     }
@@ -46,7 +51,10 @@ class CompactHashRule extends AbstractFixableRule implements ConfigurableRuleInt
         Assert::notFalse($next, 'A hash key cannot be the last token.');
 
         $nextToken = $tokens->get($next);
-        if ($nextToken->isMatching(Token::PUNCTUATION_TYPE, ':')) {
+        if (
+            $nextToken->isMatching(Token::PUNCTUATION_TYPE, ':')
+            || \in_array($token->getValue(), self::CONSTANT_NAMES, true)
+        ) {
             return;
         }
 
@@ -78,7 +86,10 @@ class CompactHashRule extends AbstractFixableRule implements ConfigurableRuleInt
         Assert::notFalse($next, 'A punctuation cannot be the last token.');
 
         $nextToken = $tokens->get($next);
-        if (!$nextToken->isMatching(Token::NAME_TYPE)) {
+        if (
+            !$nextToken->isMatching(Token::NAME_TYPE)
+            || \in_array($nextToken->getValue(), self::CONSTANT_NAMES, true)
+        ) {
             return;
         }
 
