@@ -47,15 +47,6 @@ final class Fixer implements FixerInterface
     private array $fixedTokens = [];
 
     /**
-     * The last value of each fixed token.
-     *
-     * If a token is being "fixed" back to its last value, the fix is probably conflicting with another.
-     *
-     * @var array<int, array{curr: string, prev: string, loop: int}>
-     */
-    private array $oldTokenValues = [];
-
-    /**
      * A list of tokens that have been fixed during a change set.
      *
      * All changes in change set must be able to be applied, or else the entire change set is rejected.
@@ -69,11 +60,6 @@ final class Fixer implements FixerInterface
      */
     private bool $inChangeSet = false;
 
-    /**
-     * Is the current fixing loop in conflict?
-     */
-    private bool $inConflict = false;
-
     public function __construct(private readonly TokenizerInterface $tokenizer)
     {
     }
@@ -81,9 +67,9 @@ final class Fixer implements FixerInterface
     public function fixFile(string $content, Ruleset $ruleset): string
     {
         $this->loops = 0;
-        $this->oldTokenValues = [];
+        $fixedContents = [];
         do {
-            $this->inConflict = false;
+            $fixedContents[$content] = true;
 
             $twigSource = new Source($content, 'TwigCsFixer');
             $stream = $this->tokenizer->tokenize($twigSource);
@@ -100,10 +86,12 @@ final class Fixer implements FixerInterface
             ++$this->loops;
             $content = $this->getContent();
             $numFixes = \count($this->fixedTokens);
-        } while (
-            (0 !== $numFixes || $this->inConflict)
-            && $this->loops < self::MAX_FIXER_ITERATION
-        );
+
+            if (0 !== $numFixes && isset($fixedContents[$content])) {
+                // The rules are deterministic, so getting a content back means they are conflicting.
+                throw CannotFixFileException::infiniteLoop();
+            }
+        } while (0 !== $numFixes && $this->loops < self::MAX_FIXER_ITERATION);
 
         if ($numFixes > 0) {
             throw CannotFixFileException::infiniteLoop();
@@ -130,20 +118,18 @@ final class Fixer implements FixerInterface
 
         $this->inChangeSet = false;
 
-        if (!$this->inConflict) {
-            $applied = [];
-            foreach ($this->changeSet as $tokenIndex => $content) {
-                $success = $this->replaceToken($tokenIndex, $content);
-                if (!$success) {
-                    // Rolling back all changes.
-                    foreach ($applied as $appliedTokenIndex) {
-                        $this->revertToken($appliedTokenIndex);
-                    }
-                    break;
+        $applied = [];
+        foreach ($this->changeSet as $tokenIndex => $content) {
+            $success = $this->replaceToken($tokenIndex, $content);
+            if (!$success) {
+                // Rolling back all changes.
+                foreach ($applied as $appliedTokenIndex) {
+                    $this->revertToken($appliedTokenIndex);
                 }
-
-                $applied[] = $tokenIndex;
+                break;
             }
+
+            $applied[] = $tokenIndex;
         }
 
         $this->changeSet = [];
@@ -151,10 +137,6 @@ final class Fixer implements FixerInterface
 
     public function replaceToken(int $tokenIndex, string $content): bool
     {
-        if ($this->inConflict) {
-            return false;
-        }
-
         if ($this->inChangeSet) {
             $this->changeSet[$tokenIndex] = $content;
 
@@ -163,25 +145,6 @@ final class Fixer implements FixerInterface
 
         if (isset($this->fixedTokens[$tokenIndex])) {
             return false;
-        }
-
-        if (!isset($this->oldTokenValues[$tokenIndex])) {
-            $this->oldTokenValues[$tokenIndex] = [
-                'prev' => $this->tokens[$tokenIndex],
-                'curr' => $content,
-                'loop' => $this->loops,
-            ];
-        } elseif (
-            $content === $this->oldTokenValues[$tokenIndex]['prev']
-            && ($this->loops - 1) === $this->oldTokenValues[$tokenIndex]['loop']
-        ) {
-            $this->inConflict = true;
-
-            return false;
-        } else {
-            $this->oldTokenValues[$tokenIndex]['prev'] = $this->oldTokenValues[$tokenIndex]['curr'];
-            $this->oldTokenValues[$tokenIndex]['curr'] = $content;
-            $this->oldTokenValues[$tokenIndex]['loop'] = $this->loops;
         }
 
         $this->fixedTokens[$tokenIndex] = $this->tokens[$tokenIndex];
