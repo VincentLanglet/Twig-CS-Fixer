@@ -856,7 +856,11 @@ final class Tokenizer implements TokenizerInterface
 
             if ($lastNonEmptyToken->isMatching(Token::BLOCK_NAME_TYPE, 'macro')) {
                 $this->pushToken(Token::MACRO_NAME_TYPE, $name);
-            } elseif ($lastNonEmptyToken->isMatching(Token::OPERATOR_TYPE, '|')) {
+            } elseif (
+                $lastNonEmptyToken->isMatching(Token::OPERATOR_TYPE, '|')
+                // The first filter of the tag is not preceded by a pipe, e.g. `{% apply upper %}`
+                || $lastNonEmptyToken->isMatching(Token::BLOCK_NAME_TYPE, 'apply')
+            ) {
                 $this->pushToken(Token::FILTER_NAME_TYPE, $name);
             } elseif ($lastNonEmptyToken->isMatching(Token::OPERATOR_TYPE, ['is', 'is not'])) {
                 $this->pushToken(Token::TEST_NAME_TYPE, $name);
@@ -866,6 +870,17 @@ final class Tokenizer implements TokenizerInterface
                 && null === $lastNonEmptyToken->getRelatedToken()
             ) {
                 $this->pushToken(Token::TEST_NAME_TYPE, $name, $lastNonEmptyToken);
+            } elseif (
+                self::STATE_BLOCK === $this->getState()
+                && 'guard' === $this->getStateParam('blockName')
+                && $lastNonEmptyToken->isMatching(Token::NAME_TYPE, ['function', 'filter', 'test'])
+            ) {
+                // The guarded callable follows its type, e.g. `upper` in `{% guard filter upper %}`
+                $this->pushToken(match ($lastNonEmptyToken->getValue()) {
+                    'function' => Token::FUNCTION_NAME_TYPE,
+                    'filter' => Token::FILTER_NAME_TYPE,
+                    default => Token::TEST_NAME_TYPE,
+                }, $name);
             } elseif (
                 self::STATE_BLOCK === $this->getState()
                 && 'macro' === $this->getStateParam('blockName')
@@ -879,19 +894,19 @@ final class Tokenizer implements TokenizerInterface
             ) {
                 $this->pushToken(Token::MACRO_VAR_NAME_TYPE, $name);
             } elseif (
+                self::STATE_BLOCK === $this->getState()
+                && 'types' === $this->getStateParam('blockName')
+                && (
+                    $lastNonEmptyToken->isMatching(Token::PUNCTUATION_TYPE, ['{', ','])
+                    // The braces are optional, e.g. `{% types foo: 'int' %}`
+                    || $lastNonEmptyToken->isMatching(Token::BLOCK_NAME_TYPE)
+                )
+            ) {
+                $this->pushToken(Token::TYPE_NAME_TYPE, $name);
+            } elseif (
                 $this->lastBracketMatch('{')
                 && $lastNonEmptyToken->isMatching(Token::PUNCTUATION_TYPE, ['{', ','])
             ) {
-                if (
-                    self::STATE_BLOCK === $this->getState()
-                    && 'types' === $this->getStateParam('blockName')
-                ) {
-                    // This is a type declaration instead
-                    $this->pushToken(Token::TYPE_NAME_TYPE, $name);
-
-                    return;
-                }
-
                 $this->pushToken(Token::HASH_KEY_NAME_TYPE, $name);
             } else {
                 $this->pushToken(Token::NAME_TYPE, $name);
