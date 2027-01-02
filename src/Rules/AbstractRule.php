@@ -18,7 +18,8 @@ abstract class AbstractRule implements RuleInterface
     {
         $this->init($report, $tokens->getIgnoredViolations());
 
-        foreach (array_keys($tokens->toArray()) as $index) {
+        $count = \count($tokens->toArray());
+        for ($index = 0; $index < $count; ++$index) {
             $this->process($index, $tokens);
         }
     }

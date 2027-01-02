@@ -31,6 +31,13 @@ final class Report
     private int $totalErrors = 0;
 
     /**
+     * @var array<string, \SplFileInfo>
+     */
+    private array $files = [];
+
+    /**
+     * Computed only when needed, since only some reporters use them.
+     *
      * @var array<string, string>
      */
     private array $realPaths = [];
@@ -42,9 +49,8 @@ final class Report
     {
         foreach ($files as $file) {
             $pathName = $file->getPathname();
-            $realPath = $file->getRealPath();
 
-            $this->realPaths[$pathName] = false !== $realPath ? $realPath : $pathName;
+            $this->files[$pathName] = $file;
             $this->violationsByFile[$pathName] = [];
         }
     }
@@ -129,10 +135,15 @@ final class Report
 
     public function getRealPath(string $filename): string
     {
-        if (!isset($this->realPaths[$filename])) {
+        if (!isset($this->files[$filename])) {
             throw new \InvalidArgumentException(
                 \sprintf('The file "%s" is not handled by this report.', $filename)
             );
+        }
+
+        if (!isset($this->realPaths[$filename])) {
+            $realPath = $this->files[$filename]->getRealPath();
+            $this->realPaths[$filename] = false !== $realPath ? $realPath : $filename;
         }
 
         return $this->realPaths[$filename];
