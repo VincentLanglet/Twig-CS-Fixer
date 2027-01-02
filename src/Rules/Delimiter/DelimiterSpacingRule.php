@@ -15,6 +15,19 @@ use TwigCsFixer\Token\Tokens;
  */
 final class DelimiterSpacingRule extends AbstractSpacingRule implements ConfigurableRuleInterface
 {
+    private const START_TYPES = [
+        Token::BLOCK_START_TYPE,
+        Token::VAR_START_TYPE,
+        Token::COMMENT_START_TYPE,
+        Token::DOC_COMMENT_START_TYPE,
+    ];
+    private const END_TYPES = [
+        Token::BLOCK_END_TYPE,
+        Token::VAR_END_TYPE,
+        Token::COMMENT_END_TYPE,
+        Token::DOC_COMMENT_END_TYPE,
+    ];
+
     /**
      * @param array<string, int|null> $beforeOverride
      * @param array<string, int|null> $afterOverride
@@ -39,13 +52,27 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
     protected function getSpaceBefore(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching([Token::BLOCK_END_TYPE, Token::VAR_END_TYPE, Token::COMMENT_END_TYPE, Token::DOC_COMMENT_END_TYPE])) {
+        if (!$token->isMatching(self::END_TYPES)) {
             return null;
         }
 
         $value = $token->getValue();
         if (\array_key_exists($token->getValue(), $this->beforeOverride)) {
-            return $this->beforeOverride[$value];
+            $space = $this->beforeOverride[$value];
+
+            // Removing the spaces would add a whitespace control, e.g. `{# foo- #}` into `{# foo-#}`.
+            if (0 === $space) {
+                $previous = $tokens->findPrevious(Token::INDENT_TOKENS + Token::EOL_TOKENS, $tokenIndex - 1, exclude: true);
+                if (
+                    false !== $previous
+                    && !$tokens->get($previous)->isMatching(self::START_TYPES)
+                    && 1 === preg_match('/[-~]$/', $tokens->get($previous)->getValue())
+                ) {
+                    return null;
+                }
+            }
+
+            return $space;
         }
 
         if ($token->isMatching(Token::COMMENT_END_TYPE)) {
@@ -66,13 +93,27 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
     protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
     {
         $token = $tokens->get($tokenIndex);
-        if (!$token->isMatching([Token::BLOCK_START_TYPE, Token::VAR_START_TYPE, Token::COMMENT_START_TYPE, Token::DOC_COMMENT_START_TYPE])) {
+        if (!$token->isMatching(self::START_TYPES)) {
             return null;
         }
 
         $value = $token->getValue();
         if (\array_key_exists($token->getValue(), $this->afterOverride)) {
-            return $this->afterOverride[$value];
+            $space = $this->afterOverride[$value];
+
+            // Removing the spaces would add a whitespace control, e.g. `{{ -foo }}` into `{{-foo }}`.
+            if (0 === $space) {
+                $next = $tokens->findNext(Token::INDENT_TOKENS + Token::EOL_TOKENS, $tokenIndex + 1, exclude: true);
+                if (
+                    false !== $next
+                    && !$tokens->get($next)->isMatching(self::END_TYPES)
+                    && 1 === preg_match('/^[-~]/', $tokens->get($next)->getValue())
+                ) {
+                    return null;
+                }
+            }
+
+            return $space;
         }
 
         if ($token->isMatching(Token::COMMENT_START_TYPE)) {

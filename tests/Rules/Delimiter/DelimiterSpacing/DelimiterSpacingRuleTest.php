@@ -75,6 +75,24 @@ final class DelimiterSpacingRuleTest extends AbstractRuleTestCase
         ], fixedFilePath: __DIR__.'/DelimiterSpacingRuleTest.fixed2.twig');
     }
 
+    public function testRuleWithZeroOverride(): void
+    {
+        $this->checkRule(
+            new DelimiterSpacingRule(['}}' => 0, '#}' => 0, '-#}' => 0], ['{{' => 0, '{#' => 0, '{#-' => 0]),
+            [
+                'DelimiterSpacing.Before:1:9' => 'Expecting 0 whitespace before "}}"; found 1.',
+                'DelimiterSpacing.Before:2:7' => 'Expecting 0 whitespace before "}}"; found 1.',
+                'DelimiterSpacing.Before:3:9' => 'Expecting 0 whitespace before "#}"; found 1.',
+                'DelimiterSpacing.After:4:1' => 'Expecting 0 whitespace after "{#"; found 1.',
+                'DelimiterSpacing.After:6:1' => 'Expecting 0 whitespace after "{#-"; found 1.',
+                'DelimiterSpacing.Before:6:5' => 'Expecting 0 whitespace before "-#}"; found 1.',
+                'DelimiterSpacing.After:7:1' => 'Expecting 0 whitespace after "{{"; found 1.',
+                'DelimiterSpacing.Before:7:6' => 'Expecting 0 whitespace before "}}"; found 1.',
+            ],
+            __DIR__.'/DelimiterSpacingRuleTest.zero.twig',
+        );
+    }
+
     public function testRuleWithOverride(): void
     {
         $this->checkRule(new DelimiterSpacingRule(
