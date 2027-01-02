@@ -23,16 +23,13 @@ final class NamedArgumentSpacingRule extends AbstractSpacingRule
         return 0;
     }
 
-    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): ?int
+    protected function getSpaceAfter(int $tokenIndex, Tokens $tokens): int
     {
-        $token = $tokens->get($tokenIndex);
-        if ($token->isMatching(Token::NAMED_ARGUMENT_SEPARATOR_TYPE, '=')) {
+        // The separator is either `=` or `:`.
+        if ('=' === $tokens->get($tokenIndex)->getValue()) {
             return 0;
         }
-        if ($token->isMatching(Token::NAMED_ARGUMENT_SEPARATOR_TYPE, ':')) {
-            return 1;
-        }
 
-        return null;
+        return 1;
     }
 }
