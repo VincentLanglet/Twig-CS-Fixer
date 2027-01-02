@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+    {{ parent() }}
+    {{ block('title') }}
+    {{ attribute(foo, 'bar') }}
+    {{ foo.bar }}
+{% endblock %}

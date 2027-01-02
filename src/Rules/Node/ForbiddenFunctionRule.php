@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace TwigCsFixer\Rules\Node;
 
 use Twig\Environment;
+use Twig\Node\Expression\BlockReferenceExpression;
 use Twig\Node\Expression\FunctionExpression;
+use Twig\Node\Expression\ParentExpression;
 use Twig\Node\Node;
 use TwigCsFixer\Rules\ConfigurableRuleInterface;
 
@@ -31,11 +33,16 @@ final class ForbiddenFunctionRule extends AbstractNodeRule implements Configurab
 
     public function enterNode(Node $node, Environment $env): Node
     {
-        if (!$node instanceof FunctionExpression) {
-            return $node;
-        }
+        $functionName = match (true) {
+            $node instanceof FunctionExpression => $node->getAttribute('name'),
+            // Some functions are parsed to specific nodes.
+            $node instanceof ParentExpression => 'parent',
+            $node instanceof BlockReferenceExpression => 'block',
+            // The `attribute` function is parsed like the `.` operator, its name is only kept since twig/twig 3.27.
+            $node->hasAttribute('sandboxed_function_name') => $node->getAttribute('sandboxed_function_name'),
+            default => null,
+        };
 
-        $functionName = $node->getAttribute('name');
         if (!\in_array($functionName, $this->functions, true)) {
             return $node;
         }

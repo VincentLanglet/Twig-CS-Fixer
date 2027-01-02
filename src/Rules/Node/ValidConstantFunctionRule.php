@@ -8,6 +8,7 @@ use Twig\Environment;
 use Twig\Node\Expression\ConstantExpression;
 use Twig\Node\Expression\FunctionExpression;
 use Twig\Node\Node;
+use TwigCsFixer\Environment\StubbedEnvironment;
 
 /**
  * Ensures constant function is used on defined constant strings.
@@ -22,6 +23,19 @@ final class ValidConstantFunctionRule extends AbstractNodeRule
 
         $functionName = $node->getAttribute('name');
         if ('constant' !== $functionName) {
+            return $node;
+        }
+
+        if (StubbedEnvironment::satisfiesTwigVersion(3, 21)) {
+            $isDefinedTest = $node->isDefinedTestEnabled();
+        } else {
+            // @codeCoverageIgnoreStart
+            $isDefinedTest = $node->getAttribute('is_defined_test');
+            // @codeCoverageIgnoreEnd
+        }
+
+        // The existence of the constant is checked, e.g. `{% if constant('FOO') is defined %}`
+        if (true === $isDefinedTest) {
             return $node;
         }
 

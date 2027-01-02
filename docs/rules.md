@@ -165,6 +165,8 @@ All of them can be found in `src/Rules/Node` folder.
   Ensures some blocks are not used. Options are:
     - `blocks`: the name of the forbidden blocks.
 
+  The `verbatim` block cannot be forbidden, since Twig handles it before parsing the template.
+
 - **ForbiddenFilterRule** (Configurable):
 
   Ensures some filters are not used. Options are:
