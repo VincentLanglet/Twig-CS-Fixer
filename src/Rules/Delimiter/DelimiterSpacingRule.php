@@ -60,14 +60,9 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
         if (\array_key_exists($token->getValue(), $this->beforeOverride)) {
             $space = $this->beforeOverride[$value];
 
-            // Removing the spaces would add a whitespace control, e.g. `{# foo- #}` into `{# foo-#}`.
             if (0 === $space) {
                 $previous = $tokens->findPrevious(Token::INDENT_TOKENS + Token::EOL_TOKENS, $tokenIndex - 1, exclude: true);
-                if (
-                    false !== $previous
-                    && !$tokens->get($previous)->isMatching(self::START_TYPES)
-                    && 1 === preg_match('/[-~]$/', $tokens->get($previous)->getValue())
-                ) {
+                if (false !== $previous && !$this->canRemoveSpaces($tokens->get($previous), $token)) {
                     return null;
                 }
             }
@@ -80,8 +75,7 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
             if (
                 false !== $previous
                 && $tokens->get($previous)->isMatching(Token::COMMENT_START_TYPE)
-                // We cannot fix `{# -#}` since `{#-#}` means `{#- #}`
-                && \strlen($tokens->get($previous)->getValue()) === \strlen($token->getValue())
+                && $this->canRemoveSpaces($tokens->get($previous), $token)
             ) {
                 return 0;
             }
@@ -101,14 +95,9 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
         if (\array_key_exists($token->getValue(), $this->afterOverride)) {
             $space = $this->afterOverride[$value];
 
-            // Removing the spaces would add a whitespace control, e.g. `{{ -foo }}` into `{{-foo }}`.
             if (0 === $space) {
                 $next = $tokens->findNext(Token::INDENT_TOKENS + Token::EOL_TOKENS, $tokenIndex + 1, exclude: true);
-                if (
-                    false !== $next
-                    && !$tokens->get($next)->isMatching(self::END_TYPES)
-                    && 1 === preg_match('/^[-~]/', $tokens->get($next)->getValue())
-                ) {
+                if (false !== $next && !$this->canRemoveSpaces($token, $tokens->get($next))) {
                     return null;
                 }
             }
@@ -121,13 +110,32 @@ final class DelimiterSpacingRule extends AbstractSpacingRule implements Configur
             if (
                 false !== $next
                 && $tokens->get($next)->isMatching(Token::COMMENT_END_TYPE)
-                // We cannot fix `{# -#}` since `{#-#}` means `{#- #}`
-                && \strlen($tokens->get($next)->getValue()) === \strlen($token->getValue())
+                && $this->canRemoveSpaces($token, $tokens->get($next))
             ) {
                 return 0;
             }
         }
 
         return 1;
+    }
+
+    /**
+     * Removing the spaces must not move a whitespace control character from a token to a delimiter,
+     * e.g. `{{ -foo }}` into `{{-foo }}`, `{# foo- #}` into `{# foo-#}` or `{# -#}` into `{#-#}`.
+     */
+    private function canRemoveSpaces(Token $left, Token $right): bool
+    {
+        if ($left->isMatching(self::START_TYPES) && $right->isMatching(self::END_TYPES)) {
+            // We cannot fix `{# -#}` since `{#-#}` means `{#- #}`
+            return \strlen($left->getValue()) === \strlen($right->getValue());
+        }
+
+        if ($left->isMatching(self::START_TYPES)) {
+            // The start delimiter would take the whitespace control of the right token, unless it has one.
+            return 1 === preg_match('/[-~]$/', $left->getValue()) || 1 !== preg_match('/^[-~]/', $right->getValue());
+        }
+
+        // The end delimiter would take the whitespace control of the left token, unless it has one.
+        return 1 === preg_match('/^[-~]/', $right->getValue()) || 1 !== preg_match('/[-~]$/', $left->getValue());
     }
 }

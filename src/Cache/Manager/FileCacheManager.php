@@ -106,12 +106,12 @@ final class FileCacheManager implements CacheManagerInterface
 
         try {
             return Path::makeRelative($path, $this->cacheDirectory);
-        } catch (InvalidArgumentException) {
             // @codeCoverageIgnoreStart
+        } catch (InvalidArgumentException) {
             // The file and the cache file are on different drives on Windows.
             return $path;
-            // @codeCoverageIgnoreEnd
         }
+        // @codeCoverageIgnoreEnd
     }
 
     private function calcHash(string $content): string
