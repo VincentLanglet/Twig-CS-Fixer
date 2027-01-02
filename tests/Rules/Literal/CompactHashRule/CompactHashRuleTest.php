@@ -40,6 +40,7 @@ final class CompactHashRuleTest extends AbstractRuleTestCase
             'CompactHash.Error:15:5' => 'Hash key "product" should be implicit.',
             'CompactHash.Error:18:20' => 'Hash key "product" should be implicit.',
             'CompactHash.Error:20:5' => 'Hash key "product" should be implicit.',
+            'CompactHash.Error:28:23' => 'Hash key "True" should be implicit.',
         ], fixedFilePath: __DIR__.'/CompactHashRuleTest.compact.fixed.twig');
     }
 }
